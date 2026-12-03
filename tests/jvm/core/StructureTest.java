@@ -135,6 +135,8 @@ public class StructureTest {
         //     whole life, so a recreated activity would leave one behind per recreation.
         check(main.contains("protected void onDestroy()") && main.contains("mBell.release()"),
                 "onDestroy releases the bell's tone generator");
+        check(main.contains("isFinishing() && mTabs.isEmpty()"),
+                "and a finish with no shell left stops the service (a recreation does not)");
 
         // 4. The bell is its own class and honours silent mode.
         String bell = read(dir + "Bell.java");

@@ -604,7 +604,10 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
 
         mTabs.remove(tab);
         if (mTabs.isEmpty()) {
-            newTab(true);
+            // Every shell is gone, so nothing keeps a foreground service: it was the shells'
+            // lifeline, not the app's, and leaving it up is the background drain we measured.
+            TerminalService.stop(this);
+            finishAndRemoveTask();
         } else if (mActive == tab) {
             activate(mTabs.get(mTabs.size() - 1));
         } else {
@@ -918,6 +921,9 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         // A ToneGenerator holds an audio track for its whole life. Without this, every
         // activity recreation leaves one behind until the process dies.
         if (mBell != null) mBell.release();
+        // A finish with no shell left (last tab closed, Back out of the token dialog) drops the
+        // service, and isFinishing() spares a config-change recreation.
+        if (isFinishing() && mTabs.isEmpty()) TerminalService.stop(this);
         super.onDestroy();
     }
 

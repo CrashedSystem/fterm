@@ -36,6 +36,26 @@ public class TabCloseTest {
 
         check(body.contains("tab.chipView = null"), "and drops the chip object with it");
 
+        // Closing the last shell is the end of the session, not a cue to open a new one. The
+        // old path called newTab(true), so there was always one shell the user never asked
+        // for, and the foreground service that exists to keep shells out of the freezer stayed
+        // up with no shell to keep - the background drain that was reported.
+        check(!body.contains("newTab(true)"),
+                "closing the last tab does not start a shell behind the user's back");
+        check(body.contains("TerminalService.stop(this)"),
+                "it stops the foreground service instead");
+        check(body.contains("finishAndRemoveTask()"),
+                "and finishes the task, so nothing is left in the background or in recents");
+
+        String svcSrc = new String(java.nio.file.Files.readAllBytes(
+                java.nio.file.Paths.get(System.getProperty("svc.src",
+                        "app/src/io/github/crashedsystem/terminal/TerminalService.java"))), "UTF-8");
+        check(svcSrc.contains("static void stop(Context context)"),
+                "that call has a method to reach");
+        check(svcSrc.contains("stopService(new Intent(context, TerminalService.class))")
+                        && svcSrc.contains("startForeground("),
+                "which is what takes down the service that startForeground() raised");
+
         // A dead tab must be closable from Enter on either keyboard type.
         int kd = src.indexOf("public boolean onKeyDown(int keyCode, KeyEvent e, TerminalSession session)");
         String keyBody = src.substring(kd, Math.min(src.length(), kd + 1600));
