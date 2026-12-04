@@ -39,7 +39,9 @@ The shell is still the familiar Termux one — **only the unbearable screen and 
 
 What you need is simple: **install the APK**, **run one line in Termux**, and **allow 3 permissions**.
 
-1. Grab **`fterm.apk`** from [Releases](https://github.com/CrashedSystem/fterm/releases/latest) and install it.
+1. Grab **`fterm.apk`** from [Releases](https://github.com/CrashedSystem/fterm/releases/latest) and install it — or add fterm to [Obtainium](https://github.com/ImranR98/Obtainium) once and let it do the installing and updating:
+
+   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.crashedsystem.terminal%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FCrashedSystem%2Ffterm%22%2C%22author%22%3A%22CrashedSystem%22%2C%22name%22%3A%22fterm%22%7D"><img src="docs/assets/obtainium-badge.png" alt="Get it on Obtainium" width="161" height="48"></a>
 2. Open **Termux** and paste the line below to run it.
 
 ```bash
