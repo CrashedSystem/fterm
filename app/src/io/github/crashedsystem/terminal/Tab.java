@@ -12,7 +12,8 @@ import com.termux.terminal.TerminalSession;
  * <p>It is a record, not a class with behaviour - the activity owns what a tab means (which
  * one is active, what closing one does) and {@link TabStrip} owns how it looks. It lives in
  * its own file because it was the largest thing in the activity that was neither a
- * coordinator nor a rule.
+ * coordinator nor a rule. The one method it carries is {@link #applyMeta}: the fields a
+ * reopened tab takes back from {@link TabMetaStore} belong here, next to the fields they set.
  */
 final class Tab {
 
@@ -34,4 +35,19 @@ final class Tab {
     boolean running;
     /** A colour chosen for this tab's plate, or 0 to follow the active/inactive default. */
     int color;
+
+    /**
+     * Take back the look this session had before the app was last closed.
+     *
+     * <p>The shell is the daemon's and outlives the app, but the tab around it is rebuilt on
+     * every launch, so the title and the colour come from the store rather than from the
+     * session. A null means this id is new - the daemon has a shell this app has never drawn -
+     * and the tab keeps its defaults.
+     */
+    void applyMeta(TabMetaStore.Meta meta) {
+        if (meta == null) return;
+        title = meta.title;
+        color = meta.color;
+        userTitled = meta.customTitle;
+    }
 }

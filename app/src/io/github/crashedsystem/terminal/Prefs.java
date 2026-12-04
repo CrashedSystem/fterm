@@ -227,6 +227,18 @@ public final class Prefs {
         sp().edit().putString("profiles", v == null ? "" : v).apply();
     }
 
+    /**
+     * What the tab strip shows, encoded by {@link TabMetaStore}.
+     *
+     * <p>One string keyed by session id rather than a preference per tab: the store is rewritten
+     * as a unit on every change, and a key per tab would leave an orphan behind every time the
+     * daemon freed an id.
+     */
+    public String tabMeta() { return sp().getString("tab_meta", ""); }
+    public void setTabMeta(String v) {
+        sp().edit().putString("tab_meta", v == null ? "" : v).apply();
+    }
+
     /** WT's experimental.retroTerminalEffect: a glow and scanlines over the text. */
     public boolean retroEffect() { return sp().getBoolean("retro_effect", false); }
     public void setRetroEffect(boolean v) { sp().edit().putBoolean("retro_effect", v).apply(); }

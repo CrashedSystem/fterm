@@ -43,6 +43,8 @@ javac -nowarn -d "$OUT" \
   "$ROOT/tests/jvm/core/FontsTest.java" \
   "$ROOT/tests/jvm/core/TabCloseTest.java" \
   "$ROOT/tests/jvm/core/TabTitleTest.java" \
+  "$ROOT/app/src/io/github/crashedsystem/terminal/TabMetaStore.java" \
+  "$ROOT/tests/jvm/core/TabMetaStoreTest.java" \
   "$ROOT/tests/jvm/core/ImeComposeTest.java" \
   "$ROOT/tests/jvm/core/UiTest.java" \
   "$ROOT/tests/jvm/core/StructureTest.java" \
@@ -92,6 +94,8 @@ java -Dmain.src="$ROOT/app/src/io/github/crashedsystem/terminal/MainActivity.jav
   -Dsvc.src="$ROOT/app/src/io/github/crashedsystem/terminal/TerminalService.java" -cp "$OUT" TabCloseTest
 java -Dview.src="$ROOT/app/src/com.termux/view/TerminalView.java" -cp "$OUT" ImeComposeTest
 java -Dmain.src="$ROOT/app/src/io/github/crashedsystem/terminal/MainActivity.java" -cp "$OUT" TabTitleTest
+java -Dapp.dir="$ROOT/app/src/io/github/crashedsystem/terminal/" -cp "$OUT" \
+  io.github.crashedsystem.terminal.TabMetaStoreTest
 java -Dmain.src="$ROOT/app/src/io/github/crashedsystem/terminal/MainActivity.java" -cp "$OUT" UiTest
 java -Dapp.dir="$ROOT/app/src/io/github/crashedsystem/terminal/" -cp "$OUT" StructureTest
 java -Droot="$ROOT" -cp "$OUT" BellTest

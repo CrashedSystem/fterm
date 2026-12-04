@@ -59,6 +59,8 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
 
     final List<Tab> mTabs = new ArrayList<>();
     private Tab mActive;
+    /** The title and colour each session id had; the daemon keeps the shell, this keeps the tab. */
+    private TabMetaStore mMeta;
 
     /** Font size in dp; the view wants px, so {@link #fontPx()} converts. */
     int mFontDp;
@@ -100,6 +102,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         // AppStrings.s(), which returns "" until it holds a Context.
         AppStrings.init(this);
         mPrefs = new Prefs(this);
+        mMeta = new TabMetaStore(mPrefs.tabMeta(), mPrefs::setTabMeta);
         mDensityDpi = getResources().getConfiguration().densityDpi;
         mFontDp = mPrefs.fontSizeDp();
         mZoomDp = mFontDp;
@@ -271,12 +274,12 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
                     return;
                 }
                 for (int id : ids) {
-                    Tab tab = new Tab();
-                    tab.id = id;
-                    mTabs.add(tab);
-                    addTabChip(tab);
+                    // The shell is the daemon's and outlived the app; the tab is this app's, so
+                    // it is given the look it had before its chip is drawn.
+                    Tab tab = addTab(id, null, mMeta.get(id));
                     openSession(tab, false);
                 }
+                mMeta.prune(ids);   // an id the daemon dropped is a shell that exited
                 if (mTabs.isEmpty()) {
                     newTab(true);
                 } else {
@@ -325,17 +328,12 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
 
     /** Last resort: let the user paste a token they obtained themselves. */
     private void openManualTokenDialog() {
-        Tab tab = new Tab();
-        tab.id = 1;
-        mTabs.add(tab);
-        addTabChip(tab);
+        Tab tab = addTab(1, null, null);
         activate(tab);
         requestToken(tab);
     }
 
-    private void newTab(boolean showKeyboard) {
-        newTab(null, showKeyboard);
-    }
+    private void newTab(boolean showKeyboard) { newTab(null, showKeyboard); }
 
     /**
      * Open a tab from a profile.
@@ -346,19 +344,28 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
      * run inside the started shell, so it is typed in after the first byte comes back.
      */
     void newTab(Profiles.Profile profile, boolean showKeyboard) {
+        Tab tab = addTab(nextSessionId(), profile, null);
+        activate(tab);
+        openSession(tab, showKeyboard);
+    }
+
+    /**
+     * A tab for one session id: in the list, on the strip, named before its chip is drawn.
+     * {@code meta} is the look this id had before - applied here, because drawing the chip is
+     * what tells the store what the tab is - and null for a tab that is starting fresh.
+     */
+    private Tab addTab(int id, Profiles.Profile profile, TabMetaStore.Meta meta) {
         Tab tab = new Tab();
+        tab.id = id;
         tab.profile = profile;
-        tab.id = nextSessionId();
-        // The profile names the tab before the chip is built, not after: the chip is drawn
-        // once from tab.title, and a title set later would leave the tab reading the default.
+        tab.applyMeta(meta);
         if (profile != null && !profile.name.isEmpty()) {
             tab.title = profile.name;
             tab.userTitled = true;   // the profile names the tab; OSC must not rename it
         }
         mTabs.add(tab);
         addTabChip(tab);
-        activate(tab);
-        openSession(tab, showKeyboard);
+        return tab;
     }
 
     /** Session ids are the daemon's handle; keep them small and unique in this tab set. */
@@ -393,13 +400,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         session.mSessionName = profile != null && !profile.name.isEmpty()
                 ? profile.name : Profiles.DEFAULT_NAME + " " + tab.id;
 
-        if (mActive == tab) {
-            mBoot.restore();   // remove any "connecting…" splash still in the frame
-            mTermView.attachSession(session);
-            mTermView.setTextSize(fontPx());
-            applySchemeTo(session);
-            mTermView.requestFocus();
-        }
+        if (mActive == tab) attach(tab);
 
         if (showKeyboard) {
             // The transport connects on its own thread; the keyboard follows the window,
@@ -550,10 +551,22 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     /** Repaint one tab; the strip owns the shapes and the activity owns which tab is active. */
     private void updateChip(Tab tab) {
         if (tab.chipView == null) return;
+        // The one place a tab is remembered: a rename, a colour pick, a duplicate and the
+        // shell's OSC title all end here; the store writes only when a value changed.
+        mMeta.put(tab.id, tab.title, tab.color, tab.userTitled);
         int[] palette = Schemes.colors(mScheme, mCustom);
         new TabStrip(this, tabIconFor(tab)).paint(tab.chipView, tab.title, tab == mActive,
                 palette[com.termux.terminal.TextStyle.COLOR_INDEX_BACKGROUND],
                 Schemes.isOled(mScheme, mCustom), tab.color);
+    }
+
+    /** Put a tab's session on the terminal surface, replacing a "connecting…" splash. */
+    private void attach(Tab tab) {
+        mBoot.restore();
+        mTermView.attachSession(tab.session);
+        mTermView.setTextSize(fontPx());
+        applySchemeTo(tab.session);
+        mTermView.requestFocus();
     }
 
     private void activate(Tab tab) {
@@ -566,13 +579,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
             mUi.post(() -> mTabScroll.smoothScrollTo(
                     Math.max(0, tab.plate.getLeft() - dp(8)), 0));
         }
-        if (tab.session != null) {
-            mBoot.restore();
-            mTermView.attachSession(tab.session);
-            mTermView.setTextSize(fontPx());
-            applySchemeTo(tab.session);
-            mTermView.requestFocus();
-        }
+        if (tab.session != null) attach(tab);
     }
 
     private void confirmClose(Tab tab) {
@@ -603,6 +610,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         }
 
         mTabs.remove(tab);
+        mMeta.remove(tab.id);
         if (mTabs.isEmpty()) {
             // Every shell is gone, so nothing keeps a foreground service: it was the shells'
             // lifeline, not the app's, and leaving it up is the background drain we measured.
@@ -746,9 +754,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mTermView.invalidate();
     }
 
-    private void showCommandPalette() {
-        if (mChrome != null) mChrome.palette();
-    }
+    private void showCommandPalette() { if (mChrome != null) mChrome.palette(); }
     /** Move to another tab by delta, wrapping both ways; the keyboard's Ctrl+Tab. */
     void cycleTab(int delta) {
         if (mTabs.size() < 2) return;
@@ -769,20 +775,13 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
      * entry names the keyboard shortcut it mirrors, so the menu also teaches the hardware path.
      */
     private void showCommandMenu(View anchor) {
-        // The menu itself lives in Chrome, which is where the glyphs and the plate primitives
-        // are. The activity only says "this is the anchor".
+        // The menu lives in Chrome, where the glyphs are; the activity names only the anchor.
         if (mChrome != null) mChrome.menu(anchor);
     }
 
     /** WT's "Rename tab": the title is cosmetic and remembered until the shell sets its own. */
     private void renameActiveTab() {
-        if (mActive == null) return;
-        Chrome.renameTab(this, mActive.title, name -> {
-            if (name.isEmpty()) return;
-            mActive.title = name;
-            mActive.userTitled = true;
-            updateChip(mActive);
-        });
+        if (mActive != null) renameTab(mActive);
     }
 
     /**
