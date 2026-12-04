@@ -215,7 +215,7 @@ keeper 프로세스가 그것을 폴링해 데몬을 띄우고 토큰을 돌려�
 /sdcard/Download/fterm-up            앱 → keeper   "데몬 올려라"
 /sdcard/Download/fterm-token         keeper → 앱   토큰
 /sdcard/Download/fterm-down          앱 → keeper   "데몬 내려라"
-/sdcard/Download/fterm-keeper-alive  keeper 1초 heartbeat
+/sdcard/Download/fterm-keeper-alive  keeper 15초 heartbeat (앱은 45초까지 살아 있다고 봄)
 ```
 
 검증(실기기): `pm clear` 로 토큰과 설정을 지우고 데몬을 죽인 상태에서 앱을 열었더니
@@ -602,8 +602,18 @@ IDLE_PING_MS  = 8000    (8초 자고 "8초 이상 조용하면 핑" 검사)
 기회가 16초가 됩니다. 읽기 한도(15초)보다 1초 늦습니다. 그래서 매번 15초 만에 죽었습니다.
 
 수정: 핑을 **무조건 5초마다** 보내고 읽기 한도를 20초로 늘렸습니다. 핑 두 번을 잃어도
-살아남습니다. 데몬 쪽은 120초 무응답 클라이언트를 ghost로 보고 버립니다(동결된 앱이
-세션을 붙잡지 않게 하기 위해서입니다).
+살아남습니다.
+
+그 뒤 배터리를 위해 **15초 / 45초**로 다시 늘렸습니다(`v0.6.2`). 데몬에는 무응답 클라이언트를
+버리는 타이머가 없으므로(그건 Python 데몬에 있던 것입니다) 핑은 "동결된 앱이 죽은 소켓을
+알아채는" 용도뿐이고, 15초면 충분합니다. 바쁜 링크는 출력이 오는 것 자체가 살아 있다는
+증거라 핑을 보내지 않고, 고정 시간 수면 대신 **마지막 수신 + 15초**까지 자서 경계 문제도
+없앴습니다(45초 = 15초 × 3이라 핑 두 번을 잃어도 됩니다).
+
+같은 커밋에서 배터리 소모원 셋을 더 없앴습니다: `SocketTransport` 의 writer 가 200ms
+`poll()` 대신 `take()` 로 블로킹하고(세대 교체·링크 종료 시 `endLink` 가 interrupt),
+`ftermd` 의 500ms 자식 회수 타이머는 `SIGCHLD` 로 바뀌었으며(세션이 없을 때는 깨어나지
+않습니다), keeper 의 heartbeat 쓰기는 1초에서 15초로 줄었습니다.
 
 ## 최신 안드로이드 대응 (targetSdk 36)
 

@@ -34,6 +34,12 @@ PIDFILE = os.path.expanduser("~/.fterm/keeper.pid")
 
 POLL_SECONDS = 1.0
 
+# The heartbeat file is what tells the app this keeper exists, and the app allows a quarter of
+# a minute of slack (KEEPER_STALE_SECONDS in DaemonLauncher). Rewriting it on every poll kept
+# the flash and the filesystem busy once a second for a file that is read, at most, when a tab
+# starts - and a heartbeat that is 15 s old is as alive as one that is 1 s old.
+HEARTBEAT_SECONDS = 15.0
+
 
 def log(msg):
     try:
@@ -114,6 +120,7 @@ def run():
 
     # A heartbeat the app can show: the keeper is alive if this is recent.
     beat = os.path.join(SHARED, "fterm-keeper-alive")
+    last_beat = 0.0
 
     while True:
         try:
@@ -121,8 +128,11 @@ def run():
                 handle_up()
             if os.path.exists(DOWN):
                 handle_down()
-            with open(beat, "w") as f:
-                f.write(str(int(time.time())))
+            now = time.time()
+            if now - last_beat >= HEARTBEAT_SECONDS:
+                with open(beat, "w") as f:
+                    f.write(str(int(now)))
+                last_beat = now
         except Exception as e:
             log("loop error: %s" % e)
         time.sleep(POLL_SECONDS)

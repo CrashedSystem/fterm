@@ -688,11 +688,8 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     }
 
     /**
-     * Install the cursor's shape and blink rate.
-     *
-     * <p>The shape lives in the emulator (which is also where DECSCUSR writes it), so a
-     * running session has to be told; the rate lives in the view. Zero disables blinking,
-     * which is the view's own encoding for "off" - not a special case invented here.
+     * Install the cursor's shape and blink rate: the shape lives in the emulator (DECSCUSR
+     * writes it there too), the rate in the view, and zero is its own encoding for "off".
      */
     void applyCursor() {
         int rate = mPrefs.cursorBlink() ? mPrefs.cursorBlinkMs() : 0;
@@ -907,6 +904,8 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     @Override
     protected void onPause() {
         if (mBackdrop != null) mBackdrop.pause();   // the changed-broadcast receiver
+        // The blinker is a UI-thread wakeup at the blink rate; nothing to blink at back here.
+        mTermView.setTerminalCursorBlinkerState(false, false);
         mBoot.leftApp();
         super.onPause();
     }
@@ -970,6 +969,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     protected void onResume() {
         super.onResume();
         if (mBackdrop != null) mBackdrop.resume();
+        mTermView.setTerminalCursorBlinkerState(true, true);   // back on screen: blink again
         // Back from the all-files screen or from Termux: try again by itself. DaemonBoot hands
         // out one retry per resume; a tab that already exists is the user's answer already.
         if (mBoot.retryOnResume(mTabs.isEmpty())) {

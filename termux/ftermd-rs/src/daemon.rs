@@ -370,6 +370,23 @@ impl Daemon {
     }
 }
 
+/// Ask every session whether its child is gone; each actor reaps its own child itself.
+///
+/// <p>The actor is the only place that `waitpid()`s its pid, which is what keeps the exit code:
+/// a second reaper that wins the race would leave the actor reading `-1` for a shell that
+/// exited `0`. Only when the actor's queue is full (a tab a program is flooding) is the reaper
+/// here used instead, because losing the one signal that says the child exited would keep the
+/// session forever.
+fn check_children(d: &Daemon) {
+    for h in d.snapshot() {
+        if h.tx.try_send(SessionCmd::CheckChild).is_err() {
+            if let Some(code) = pty::try_reap(h.pid) {
+                let _ = h.tx.try_send(SessionCmd::ChildExited(code));
+            }
+        }
+    }
+}
+
 /// The listener, the reaper, and shutdown.
 pub async fn run(daemon: Arc<Daemon>, lock: InstanceLock) -> std::io::Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", daemon.port)).await?;
@@ -380,20 +397,25 @@ pub async fn run(daemon: Arc<Daemon>, lock: InstanceLock) -> std::io::Result<()>
     );
 
     // A child that exits while its pty stays open (a backgrounded process holding the slave)
-    // would otherwise keep the session forever; the reader alone does not see it.
-    {
-        let d = daemon.clone();
-        tokio::spawn(async move {
-            let mut tick = tokio::time::interval(Duration::from_millis(500));
-            loop {
-                tick.tick().await;
-                for h in d.snapshot() {
-                    if let Some(code) = pty::try_reap(h.pid) {
-                        let _ = h.tx.try_send(SessionCmd::ChildExited(code));
-                    }
+    // would otherwise keep the session forever; the reader alone does not see it. SIGCHLD is
+    // the event for exactly that, and it also removes the idle cost the old 500 ms poll had:
+    // the daemon woke twice a second for its whole life, with no sessions and nothing to reap.
+    //
+    // A signal says only that *some* child exited, and several can coalesce into one, which is
+    // why every session is asked to check its own child rather than the daemon guessing which.
+    match signal(SignalKind::child()) {
+        Ok(mut child) => {
+            let d = daemon.clone();
+            tokio::spawn(async move {
+                while child.recv().await.is_some() {
+                    check_children(&d);
                 }
-            }
-        });
+            });
+        }
+        // Without a handler there is nothing to wake on, and a slow poll would be the very
+        // wakeup this change is about. The reader's EOF still ends a session whose child is
+        // gone, which is the ordinary exit; only the held-open pty case needs this.
+        Err(e) => log_line(&format!("no SIGCHLD handler: {e}")),
     }
 
     let mut term = signal(SignalKind::terminate())?;

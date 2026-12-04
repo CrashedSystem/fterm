@@ -45,6 +45,8 @@ pub enum SessionCmd {
     ReaderEof,
     /// The reaper saw the child exit.
     ChildExited(i32),
+    /// SIGCHLD: is this session's child gone? Reaping here keeps the exit code with the actor.
+    CheckChild,
     /// C_CLOSE: kill the shell and forget the session.
     Close,
 }
@@ -187,6 +189,12 @@ impl Session {
                 SessionCmd::ChildExited(code) => {
                     self.finish(code, true);
                     break;
+                }
+                SessionCmd::CheckChild => {
+                    if let Some(code) = try_reap(self.pid) {
+                        self.finish(code, true);
+                        break;
+                    }
                 }
                 SessionCmd::Close => {
                     self.finish(0, false);

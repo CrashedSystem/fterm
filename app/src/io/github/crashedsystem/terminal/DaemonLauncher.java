@@ -33,8 +33,8 @@ final class DaemonLauncher {
     static final String DOWN = DIR + "/fterm-down";
     static final String HEARTBEAT = DIR + "/fterm-keeper-alive";
 
-    /** The keeper rewrites the heartbeat every second, so two missed beats means it is gone. */
-    private static final long KEEPER_STALE_SECONDS = 5;
+    /** The keeper rewrites the heartbeat every 15 s, so three missed beats means it is gone. */
+    private static final long KEEPER_STALE_SECONDS = 45;
 
     /**
      * The whole Termux-side install, in one line.

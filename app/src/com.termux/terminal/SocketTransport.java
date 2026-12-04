@@ -26,7 +26,6 @@ import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.TimeUnit;
 
 /**
  * A {@link SessionTransport} that talks to the fterm daemon over loopback TCP.
@@ -64,13 +63,19 @@ public final class SocketTransport implements SessionTransport {
      * The first version had a 15s timeout and pinged "if idle for 8s" checked after an 8s
      * sleep - the check landed exactly on the boundary, so the ping was skipped and the next
      * opportunity was at 16s, one second after the read had already given up. That is the
-     * measured 15s disconnect. A ping is now sent unconditionally every 5s against a 20s
-     * timeout, so two pings can be lost without declaring the link dead.
+     * measured 15s disconnect. The timeout is now three ping intervals wide, so two answers
+     * can be lost without declaring the link dead.
+     *
+     * <p>Both numbers moved out from 5s/20s on purpose: a ping every five seconds woke the
+     * keep-alive thread, the writer, the daemon and the radio twelve times a minute per tab,
+     * for as long as the app was open. The daemon has no idle watchdog that would drop a
+     * silent client, so the ping only has to be frequent enough that a socket which died
+     * while the process was frozen is noticed.
      */
-    private static final int SO_TIMEOUT_MS = 20000;
+    private static final int SO_TIMEOUT_MS = 45000;
 
-    /** Interval between keep-alive pings; always sent, not only when "idle enough". */
-    private static final long IDLE_PING_MS = 5000;
+    /** Quiet time before a keep-alive ping; a link that is carrying output pings nothing. */
+    private static final long IDLE_PING_MS = 15000;
 
     /**
      * Consecutive failed attempts before the session is declared unreachable.
@@ -78,7 +83,7 @@ public final class SocketTransport implements SessionTransport {
      * <p>Counted only for links that never became stable - a connect that refused, or a link
      * that died within {@link #STABLE_MS}. A link that carried traffic for longer resets the
      * count, which matters because the most common drop is the opposite of a failure: Android
-     * freezes a backgrounded app, the reader times out after 20 s, and the shell on the daemon
+     * freezes a backgrounded app, the reader times out after 45 s, and the shell on the daemon
      * is perfectly healthy. Counting that toward a ceiling killed a live shell after three
      * doze cycles, so it does not count.
      */
@@ -134,9 +139,9 @@ public final class SocketTransport implements SessionTransport {
     /**
      * The per-link threads, held so {@link #endLink} can interrupt them.
      *
-     * <p>The generation check alone is correct, but a keep-alive thread sits in a five second
-     * sleep, so without an interrupt it stays alive for up to five seconds after its link is
-     * gone - long enough to outlive several reconnects and look exactly like a leak.
+     * <p>The generation check alone is correct, but a keep-alive thread sits in a fifteen
+     * second sleep, so without an interrupt it stays alive for up to fifteen seconds after its
+     * link is gone - long enough to outlive several reconnects and look exactly like a leak.
      */
     private volatile Thread mWriter;
     private volatile Thread mKeepAlive;
@@ -464,8 +469,11 @@ public final class SocketTransport implements SessionTransport {
         Thread t = new Thread(() -> {
             try {
                 while (gen == mGeneration) {
-                    byte[] framed = mOutQueue.poll(200, TimeUnit.MILLISECONDS);
-                    if (framed == null) continue;
+                    // A blocking take, not a 200 ms poll: that poll woke one thread per tab five
+                    // times a second for the whole life of the session, and almost every wake
+                    // found an empty queue. endLink interrupts this wait when the link is
+                    // retired, so a writer blocked here can never outlive its socket.
+                    byte[] framed = mOutQueue.take();
                     if (framed == POISON) {
                         // CLOSE has already been written by now; closing the stream is what
                         // makes the reader notice and lets supervise retire the link.
@@ -476,6 +484,7 @@ public final class SocketTransport implements SessionTransport {
                     out.flush();
                 }
             } catch (InterruptedException ignored) {
+                // endLink interrupted a writer whose link is already gone: nothing to flush.
             } catch (IOException e) {
                 // Not a reconnect trigger on its own: closing the socket forces the reader to
                 // fail, and supervise is the single place that decides what happens next.
@@ -508,15 +517,31 @@ public final class SocketTransport implements SessionTransport {
      */
     private void startKeepAlive(int gen) {
         Thread t = new Thread(() -> {
+            long lastPing = 0;
             while (gen == mGeneration && !mClosed) {
-                try {
-                    Thread.sleep(IDLE_PING_MS);
-                } catch (InterruptedException e) {
-                    return;
+                // Sleep until the link has been quiet for the whole interval, rather than for a
+                // fixed time from whenever this thread happened to start: the fixed version
+                // woke a moment before its own deadline, saw the quiet time as a hair short and
+                // skipped the ping - the same boundary arithmetic that made 15 s links die. The
+                // ping time is a second floor, so a ping that went unanswered is not followed
+                // by a burst while the answer is still on its way.
+                long due = Math.max(mLastRecv + IDLE_PING_MS, lastPing + IDLE_PING_MS);
+                long wait = due - System.currentTimeMillis();
+                if (wait > 0) {
+                    try {
+                        Thread.sleep(wait);
+                    } catch (InterruptedException e) {
+                        return;
+                    }
                 }
                 if (gen != mGeneration || mClosed) return;
-                // Unconditional: the daemon answers every ping, and a missed answer is the
-                // signal that the socket died while the app was frozen.
+                // Quiet links only. Output from the daemon already proves the socket is alive,
+                // and a build or a log tail keeps it arriving - a ping on top of that was
+                // nothing but wakeups. A missed answer is still what says the socket died
+                // while the app was frozen, so an idle link keeps pinging.
+                long now = System.currentTimeMillis();
+                if (now - mLastRecv < IDLE_PING_MS) continue;
+                lastPing = now;
                 enqueue(C_PING, new byte[0]);
             }
         }, "fterm-keepalive[" + mSessionId + "]");
