@@ -48,7 +48,7 @@ pub const TERMUX_ENV: [&str; 11] = [
 /// Not inherited even when the daemon has them: these describe the daemon's own parent (an ssh
 /// session, the keeper, a debugger), and a shell that inherits `SSH_CONNECTION` believes it is
 /// an ssh login and skips the parts of `.bashrc` meant for a local terminal.
-pub const NEVER_INHERIT: [&str; 20] = [
+pub const NEVER_INHERIT: [&str; 23] = [
     "SSH_CLIENT",
     "SSH_CONNECTION",
     "SSH_TTY",
@@ -60,6 +60,13 @@ pub const NEVER_INHERIT: [&str; 20] = [
     "COLORTERM",
     "TERM_PROGRAM",
     "TERM_PROGRAM_VERSION",
+    // shell_env sets this to fterm's own feature string; a value from the daemon's parent
+    // would describe some other terminal and make a program pick the wrong protocol.
+    "TERM_FEATURES",
+    // A notification-protocol override that leaked in from the daemon's parent would force a
+    // protocol on every shell it spawns, even after the user removed it from their rc file.
+    "OPENTUI_NOTIFICATION_PROTOCOL",
+    "OPENTUI_NOTIFICATIONS",
     "FTERM_NOTIFY",
     "FTERM_PORT",
     "FTERM_RUNDIR",
@@ -492,6 +499,23 @@ pub fn shell_env(dir: &Path) -> HashMap<String, String> {
     env.insert("COLORTERM".into(), "truecolor".into());
     env.insert("TERM_PROGRAM".into(), "fterm".into());
     env.insert("TERM_PROGRAM_VERSION".into(), "0.2.0".into());
+    // iTerm2 feature reporting. A program picks its notification protocol from four sources,
+    // strongest first: an explicit override, an OSC 99 or `OSC 1337;Capabilities` reply, the
+    // XTVERSION identity (DCS `>|`), then these environment hints. fterm answers none of the
+    // queries, and its TERM_PROGRAM value is not in any known-terminal table, so without this
+    // variable a program decides fterm supports nothing and writes no notification at all.
+    //
+    //   No - NOTIFICATIONS, i.e. OSC 9. fterm parses it (`case 9` in TerminalEmulator).
+    //   F  - FOCUS_REPORTING, i.e. DECSET 1004. fterm implements it too.
+    //
+    // Both are required, not just `No`. A program that cannot tell whether the terminal is
+    // focused treats focus as unknown and suppresses completion notifications, so `No` alone
+    // still leaves the notification unwritten. Measured with opencode 2.4.5: `No` -> 0
+    // notifications, `NoF` -> 1.
+    //
+    // OSC 777 is deliberately not advertised: a program prefers the highest protocol it finds
+    // a hint for, and OSC 9 is the one fterm has been proven to deliver end to end.
+    env.insert("TERM_FEATURES".into(), "NoF".into());
     // Programs that can notify a terminal check this. fterm parses OSC 9 and OSC 777 itself,
     // which is what lets a tool raise a real Android notification with no helper process.
     env.insert("FTERM_NOTIFY".into(), "1".into());
@@ -531,9 +555,46 @@ mod tests {
 
     #[test]
     fn the_parents_identity_is_dropped() {
-        for name in ["SSH_CONNECTION", "SSH_TTY", "LD_PRELOAD", "TERM", "TERM_PROGRAM"] {
+        for name in [
+            "SSH_CONNECTION",
+            "SSH_TTY",
+            "LD_PRELOAD",
+            "TERM",
+            "TERM_PROGRAM",
+            "TERM_FEATURES",
+            "OPENTUI_NOTIFICATION_PROTOCOL",
+            "OPENTUI_NOTIFICATIONS",
+        ] {
             assert!(NEVER_INHERIT.contains(&name), "{name} not filtered");
         }
+    }
+
+    /// A protocol override in the daemon's parent must not reach the shells it spawns.
+    #[test]
+    fn a_leaked_protocol_override_does_not_reach_the_shell() {
+        let _g = crate::testutil::env_lock();
+        let dir = tmpdir("leak");
+        std::env::set_var("OPENTUI_NOTIFICATION_PROTOCOL", "osc777");
+        std::env::set_var("OPENTUI_NOTIFICATIONS", "0");
+        let env = shell_env(&dir);
+        assert!(!env.contains_key("OPENTUI_NOTIFICATION_PROTOCOL"));
+        assert!(!env.contains_key("OPENTUI_NOTIFICATIONS"));
+        std::env::remove_var("OPENTUI_NOTIFICATION_PROTOCOL");
+        std::env::remove_var("OPENTUI_NOTIFICATIONS");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// `No` advertises OSC 9 and `F` advertises focus reporting; a program needs both before it
+    /// will write a completion notification, so the exact string is load bearing.
+    #[test]
+    fn the_notification_hints_survive_a_round_trip() {
+        let _g = crate::testutil::env_lock();
+        let dir = tmpdir("features");
+        std::env::set_var("TERM_FEATURES", "TNoWm"); // some other terminal's answer
+        let env = shell_env(&dir);
+        assert_eq!(env.get("TERM_FEATURES").map(|s| s.as_str()), Some("NoF"));
+        std::env::remove_var("TERM_FEATURES");
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -591,6 +652,9 @@ mod tests {
         assert!(!env.contains_key("SSH_CONNECTION"));
         assert_eq!(env.get("TERM").map(|s| s.as_str()), Some("xterm-256color"));
         assert_eq!(env.get("TERM_PROGRAM").map(|s| s.as_str()), Some("fterm"));
+        // The notification hints a program reads when the terminal answers no queries.
+        // Losing these is silent: the tool simply never notifies.
+        assert_eq!(env.get("TERM_FEATURES").map(|s| s.as_str()), Some("NoF"));
         assert_eq!(env.get("COLORTERM").map(|s| s.as_str()), Some("truecolor"));
         assert_eq!(env.get("FTERM_NOTIFY").map(|s| s.as_str()), Some("1"));
         assert!(env.get("HOME").map(|h| !h.is_empty()).unwrap_or(false));
