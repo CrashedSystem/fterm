@@ -53,7 +53,7 @@ final class SettingsSchemeImport {
                 + "  \"foreground\": \"#CCCCCC\",\n  \"black\": \"#0C0C0C\" …\n}");
         field.setHintTextColor(mUi.HINT);
         field.setTextColor(mUi.TEXT);
-        field.setTextSize(12);
+        field.setTextSize(Theme.T_BODY_SMALL);
         field.setTypeface(Typeface.MONOSPACE);
         field.setGravity(Gravity.TOP | Gravity.START);
         field.setMinLines(5);
@@ -64,7 +64,7 @@ final class SettingsSchemeImport {
         TextView fromFile = new TextView(mActivity);
         fromFile.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0255));
         fromFile.setTextColor(mUi.ACCENT);
-        fromFile.setTextSize(12.5f);
+        fromFile.setTextSize(Theme.T_BODY_SMALL);
         fromFile.setPadding(0, mUi.dp(12), 0, mUi.dp(12));
         fromFile.setBackground(mUi.touchable());
         fromFile.setClickable(true);
@@ -76,7 +76,7 @@ final class SettingsSchemeImport {
                 + io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0257)
                 + io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0258));
         note.setTextColor(mUi.HINT);
-        note.setTextSize(10.5f);
+        note.setTextSize(Theme.T_CAPTION);
         note.setPadding(0, mUi.dp(6), 0, 0);
         box.addView(note);
 

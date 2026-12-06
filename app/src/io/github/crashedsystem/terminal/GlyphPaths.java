@@ -27,6 +27,42 @@ final class GlyphPaths {
     /** Append the path for {@code name} into {@code p}; leaves {@code p} empty if unknown. */
     static void build(String name, Path p) {
         switch (name) {
+            case "alert":
+                p.moveTo(12.0001f, 1.9961f);
+                p.cubicTo(16.05f, 1.9961f, 19.3568f, 5.1908f, 19.4959f, 9.2452f);
+                p.lineTo(19.5001f, 9.4961f);
+                p.lineTo(19.5001f, 13.5931f);
+                p.lineTo(20.8801f, 16.7491f);
+                p.cubicTo(20.9492f, 16.907f, 20.9848f, 17.0775f, 20.9848f, 17.2499f);
+                p.cubicTo(20.9848f, 17.9402f, 20.4252f, 18.4999f, 19.7348f, 18.4999f);
+                p.lineTo(15.0001f, 18.5014f);
+                p.cubicTo(15.0001f, 20.1582f, 13.657f, 21.5014f, 12.0001f, 21.5014f);
+                p.cubicTo(10.4024f, 21.5014f, 9.0965f, 20.2524f, 9.0052f, 18.6776f);
+                p.lineTo(8.9997f, 18.4991f);
+                p.lineTo(4.275f, 18.4999f);
+                p.cubicTo(4.1036f, 18.4999f, 3.9341f, 18.4646f, 3.777f, 18.3964f);
+                p.cubicTo(3.1438f, 18.1213f, 2.8534f, 17.3851f, 3.1285f, 16.7519f);
+                p.lineTo(4.5001f, 13.594f);
+                p.lineTo(4.5001f, 9.496f);
+                p.cubicTo(4.5007f, 5.3412f, 7.8522f, 1.9961f, 12.0001f, 1.9961f);
+                p.close();
+                p.moveTo(13.4997f, 18.4991f);
+                p.lineTo(10.5001f, 18.5014f);
+                p.cubicTo(10.5001f, 19.3298f, 11.1717f, 20.0014f, 12.0001f, 20.0014f);
+                p.cubicTo(12.7798f, 20.0014f, 13.4206f, 19.4065f, 13.4932f, 18.6458f);
+                p.lineTo(13.4997f, 18.4991f);
+                p.close();
+                p.moveTo(12.0001f, 3.4961f);
+                p.cubicTo(8.6799f, 3.4961f, 6.0006f, 6.1704f, 6.0001f, 9.4961f);
+                p.lineTo(6.0001f, 13.9057f);
+                p.lineTo(4.6561f, 16.9999f);
+                p.lineTo(19.3526f, 16.9999f);
+                p.lineTo(18.0001f, 13.9067f);
+                p.lineTo(18.0002f, 9.509f);
+                p.lineTo(17.9965f, 9.2837f);
+                p.cubicTo(17.8854f, 6.0503f, 15.2417f, 3.4961f, 12.0001f, 3.4961f);
+                p.close();
+                break;
             case "beaker":
                 p.moveTo(8f, 4.5f);
                 p.lineTo(9f, 4.5f);

@@ -35,6 +35,10 @@ ICONS = {
     "settings":  ("Settings", 24),
     "gear":      ("Settings", 24),
     "info":      ("Info", 24),
+    # The unread mark on a tab: a bell, because that is what the event was. A bare dot says
+    # only "something", and the whole point of marking a background tab is to say which kind
+    # of something - a finished build at a prompt is a bell, not a notification box.
+    "alert":     ("Alert", 24),
     "palette":   ("Color", 24),
     "terminal":  ("Window Console", 20),
     "ssh":       ("Server", 24),

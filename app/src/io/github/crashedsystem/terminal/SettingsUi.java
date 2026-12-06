@@ -2,7 +2,6 @@ package io.github.crashedsystem.terminal;
 
 import android.app.Activity;
 import android.content.res.Resources;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
@@ -28,14 +27,15 @@ import android.widget.TextView;
  */
 final class SettingsUi {
 
-    // WT's settings window: a dark surface, cards a step lighter, one accent colour.
-    final int WINDOW = 0xff1f2126;
-    final int CARD = 0xff2a2d33;
-    final int CARD_HI = 0xff34383f;
-    final int TEXT = 0xffe8eaee;
-    final int HINT = 0xff8a8f99;
-    final int HAIRLINE = 0xff34383f;
-    final int ACCENT = 0xff4a9eff;
+    // The scale lives in Theme; these are the names a page reads through its one `ui`.
+    /** Transparent: the sheet sits on Mica now, and a fill here would cover the material. */
+    final int WINDOW = 0x00000000;
+    final int CARD = Theme.CARD;
+    final int CARD_HI = Theme.CARD_HI;
+    final int TEXT = Theme.TEXT;
+    final int HINT = Theme.TEXT_DIM;
+    final int HAIRLINE = Theme.HAIRLINE;
+    final int ACCENT = Theme.ACCENT;
 
     private final Activity mActivity;
 
@@ -49,11 +49,23 @@ final class SettingsUi {
     LinearLayout card(LinearLayout parent) {
         LinearLayout c = new LinearLayout(mActivity);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(Chrome.plate(CARD, 8));
-        c.setPadding(dp(12), dp(2), dp(12), dp(2));
+        // A card on Mica needs an edge as well as a fill: a translucent white plate over a
+        // translucent white layer is a difference of a few values, which at this size reads as
+        // nothing. WinUI's card pattern pairs the fill with CardStrokeColorDefault for exactly
+        // that reason.
+        android.graphics.drawable.GradientDrawable plate =
+                new android.graphics.drawable.GradientDrawable();
+        plate.setColor(CARD);
+        plate.setCornerRadius(dp(Theme.R_MD));
+        plate.setStroke(Math.max(1, dp(0.6f)), Theme.CARD_EDGE);
+        c.setBackground(plate);
+        // 14dp of side padding, not 12: a card's text has to clear the radius or the first
+        // and last characters sit in the curve. The card title carries the top gap instead,
+        // so the padding here is only horizontal plus a hair at the bottom.
+        c.setPadding(dp(14), 0, dp(14), dp(2));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(8);
+        lp.bottomMargin = dp(Theme.S5);
         parent.addView(c, lp);
         return c;
     }
@@ -61,10 +73,13 @@ final class SettingsUi {
     View cardTitle(String title) {
         TextView t = new TextView(mActivity);
         t.setText(title);
-        t.setTextColor(HINT);
-        t.setTextSize(11);
-        t.setLetterSpacing(0.06f);
-        t.setPadding(0, dp(9), 0, dp(7));
+        // A card heading is a section marker, not a caption: accent-neutral but bright enough
+        // to read as a title, and given enough air above it that the gap belongs to the
+        // heading rather than to the row underneath.
+        t.setTextColor(TEXT);
+        t.setTextSize(Theme.T_SUB);
+        t.setLetterSpacing(0.04f);
+        t.setPadding(0, dp(Theme.S4 + 2), 0, dp(Theme.S1));
         UiFont.apply(t, true);
         return t;
     }
@@ -92,7 +107,8 @@ final class SettingsUi {
         LinearLayout row = new LinearLayout(mActivity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(9), 0, dp(9));
+        row.setMinimumHeight(dp(48));
+        row.setPadding(0, dp(Theme.S4), 0, dp(Theme.S4));
         if (onClick != null) {
             row.setClickable(true);
             row.setBackground(touchable());
@@ -107,7 +123,7 @@ final class SettingsUi {
         TextView t = new TextView(mActivity);
         t.setText(name);
         t.setTextColor(TEXT);
-        t.setTextSize(13.5f);
+        t.setTextSize(Theme.T_TITLE);
         UiFont.apply(t, false);
         text.addView(t);
 
@@ -115,7 +131,7 @@ final class SettingsUi {
             TextView h = new TextView(mActivity);
             h.setText(sub);
             h.setTextColor(HINT);
-            h.setTextSize(10.5f);
+            h.setTextSize(Theme.T_SUB);
             h.setLineSpacing(dp(1), 1f);
             text.addView(h);
         }
@@ -125,7 +141,7 @@ final class SettingsUi {
             TextView v = new TextView(mActivity);
             v.setText(value);
             v.setTextColor(onClick == null ? HINT : TEXT);
-            v.setTextSize(12);
+            v.setTextSize(Theme.T_BODY);
             v.setSingleLine(true);
             v.setGravity(Gravity.END);
             v.setPadding(dp(10), 0, 0, 0);
@@ -134,6 +150,10 @@ final class SettingsUi {
         }
         if (onClick != null) {
             View more = Chrome.icon(mActivity, "right", 15, true, null);
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
+                    dp(15), dp(15));
+            mlp.leftMargin = dp(Theme.S1);
+            more.setLayoutParams(mlp);
             row.addView(more);
         }
         return cardRow(row, last);
@@ -145,7 +165,7 @@ final class SettingsUi {
         LinearLayout row = new LinearLayout(mActivity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(10), 0, dp(10));
+        row.setPadding(0, dp(Theme.S4), 0, dp(Theme.S4));
 
         LinearLayout text = new LinearLayout(mActivity);
         text.setOrientation(LinearLayout.VERTICAL);
@@ -154,14 +174,14 @@ final class SettingsUi {
         TextView t = new TextView(mActivity);
         t.setText(name);
         t.setTextColor(TEXT);
-        t.setTextSize(13.5f);
+        t.setTextSize(Theme.T_TITLE);
         UiFont.apply(t, false);
         text.addView(t);
         if (sub != null) {
             TextView h = new TextView(mActivity);
             h.setText(sub);
             h.setTextColor(HINT);
-            h.setTextSize(10.5f);
+            h.setTextSize(Theme.T_SUB);
             text.addView(h);
         }
         row.addView(text);
@@ -173,10 +193,12 @@ final class SettingsUi {
     void hint(LinearLayout parent, String text) {
         TextView t = new TextView(mActivity);
         t.setText(text);
-        t.setTextColor(HINT);
-        t.setTextSize(10.5f);
-        t.setLineSpacing(dp(2), 1f);
-        t.setPadding(dp(4), dp(2), dp(4), 0);
+        t.setTextColor(Theme.TEXT_FAINT);
+        t.setTextSize(Theme.T_CAPTION);
+        // 1.45 line spacing: a four-line note set solid reads as a wall, and these notes are
+        // the only explanation the settings give for anything.
+        t.setLineSpacing(dp(2.5f), 1.45f);
+        t.setPadding(dp(4), dp(Theme.S2), dp(4), dp(Theme.S5));
         parent.addView(t);
     }
 
@@ -184,8 +206,8 @@ final class SettingsUi {
         TextView t = new TextView(mActivity);
         t.setText(text);
         t.setTextColor(HINT);
-        t.setTextSize(10.5f);
-        t.setPadding(0, dp(8), 0, dp(2));
+        t.setTextSize(Theme.T_CAPTION);
+        t.setPadding(0, dp(Theme.S3), 0, dp(2));
         return t;
     }
 
@@ -193,8 +215,8 @@ final class SettingsUi {
         EditText f = new EditText(mActivity);
         f.setText(value);
         f.setSingleLine(true);
-        f.setTextSize(13);
-        f.setTypeface(Typeface.MONOSPACE);
+        f.setTextSize(Theme.T_BODY);
+        f.setTypeface(UiFont.get(mActivity));
         f.setTextColor(TEXT);
         f.setHintTextColor(HINT);
         f.setHint(placeholder);
@@ -219,8 +241,8 @@ final class SettingsUi {
         final EditText field = new EditText(mActivity);
         field.setText(value);
         field.setSingleLine(true);
-        field.setTextSize(14);
-        field.setTypeface(Typeface.MONOSPACE);
+        field.setTextSize(Theme.T_TITLE);
+        field.setTypeface(UiFont.get(mActivity));
         field.setTextColor(TEXT);
         field.setHintTextColor(HINT);
         field.setHint(placeholder);
@@ -229,8 +251,8 @@ final class SettingsUi {
         TextView note = new TextView(mActivity);
         note.setText(noteText);
         note.setTextColor(HINT);
-        note.setTextSize(10.5f);
-        note.setPadding(0, dp(6), 0, 0);
+        note.setTextSize(Theme.T_CAPTION);
+        note.setPadding(0, dp(Theme.S2), 0, 0);
         box.addView(note);
 
         new android.app.AlertDialog.Builder(mActivity)
@@ -282,12 +304,38 @@ final class SettingsUi {
         return null;
     }
 
+    /**
+     * A NavigationView item in its selected state.
+     *
+     * <p>WinUI marks the current page with a filled plate, a 3dp accent bar down the left edge
+     * and a subtle lift; the ripple is kept underneath so a tap still answers. The bar is the
+     * part that matters - it is what makes "you are here" readable at the edge of vision, where
+     * a fill difference alone is not.
+     */
+    Drawable selectedItem() {
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(0x1AFFFFFF);
+        fill.setCornerRadius(dp(Theme.R_SM));
+
+        GradientDrawable bar = new GradientDrawable();
+        bar.setColor(ACCENT);
+        bar.setCornerRadius(dp(1.5f));
+
+        LayerDrawable layers = new LayerDrawable(new Drawable[]{fill, bar});
+        layers.setLayerGravity(1, Gravity.START);
+        layers.setLayerWidth(1, Math.max(2, dp(3)));
+
+        Drawable ripple = touchable();
+        if (ripple == null) return layers;
+        return new LayerDrawable(new Drawable[]{layers, ripple});
+    }
+
     /** The ripple, plus a quiet fill so the chosen cell is visible before it is touched. */
     Drawable touchableSelected() {
         Drawable base = touchable();
         GradientDrawable fill = new GradientDrawable();
-        fill.setColor(0x224a9eff);
-        fill.setCornerRadius(dp(8));
+        fill.setColor(Theme.accentSoft(0x1f));
+        fill.setCornerRadius(dp(Theme.R_SM));
         if (base == null) return fill;
         return new LayerDrawable(new Drawable[]{fill, base});
     }

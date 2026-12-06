@@ -102,7 +102,7 @@ final class TabMenu {
 
         rows.add(Chrome.Row.of("pencil", AppStrings.s(R.string.i18n_0380), null,
                 actions::rename));
-        rows.add(Chrome.Row.of("swatch", AppStrings.s(R.string.i18n_0381), null,
+        rows.add(Chrome.Row.of("palette", AppStrings.s(R.string.i18n_0381), null,
                 actions::chooseColor));
         rows.add(Chrome.Row.of("terminal", AppStrings.s(R.string.i18n_0382), null,
                 actions::duplicate));

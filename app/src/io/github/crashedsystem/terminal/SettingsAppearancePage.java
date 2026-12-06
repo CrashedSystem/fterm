@@ -50,13 +50,13 @@ final class SettingsAppearancePage extends SettingsPage {
         TextView sizeTitle = new TextView(activity);
         sizeTitle.setText(AppStrings.s(R.string.i18n_0123));
         sizeTitle.setTextColor(ui.TEXT);
-        sizeTitle.setTextSize(14);
+        sizeTitle.setTextSize(Theme.T_TITLE);
         UiFont.apply(sizeTitle, false);
         sizeText.addView(sizeTitle);
         TextView sizeHint = new TextView(activity);
         sizeHint.setText(FontZoom.MIN_DP + "\u2013" + FontZoom.MAX_DP + " dp");
         sizeHint.setTextColor(ui.HINT);
-        sizeHint.setTextSize(11);
+        sizeHint.setTextSize(Theme.T_SUB);
         sizeText.addView(sizeHint);
         sizeRow.addView(sizeText);
 
@@ -65,7 +65,7 @@ final class SettingsAppearancePage extends SettingsPage {
         sizeField.setHint(String.valueOf(FontZoom.DEFAULT_DP));
         sizeField.setHintTextColor(ui.HINT);
         sizeField.setTextColor(ui.TEXT);
-        sizeField.setTextSize(14);
+        sizeField.setTextSize(Theme.T_TITLE);
         sizeField.setSingleLine(true);
         sizeField.setGravity(Gravity.END);
         sizeField.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
@@ -83,7 +83,7 @@ final class SettingsAppearancePage extends SettingsPage {
         TextView sizeUnit = new TextView(activity);
         sizeUnit.setText("dp");
         sizeUnit.setTextColor(ui.HINT);
-        sizeUnit.setTextSize(12);
+        sizeUnit.setTextSize(Theme.T_BODY_SMALL);
         sizeUnit.setPadding(ui.dp(6), 0, ui.dp(8), 0);
         sizeRow.addView(sizeUnit);
 
@@ -156,7 +156,7 @@ final class SettingsAppearancePage extends SettingsPage {
     private View stepper(String glyph, Runnable action) {
         TextView v = new TextView(activity);
         v.setText(glyph);
-        v.setTextSize(17);
+        v.setTextSize(Theme.T_DISPLAY);
         v.setTextColor(ui.TEXT);
         v.setGravity(Gravity.CENTER);
         v.setIncludeFontPadding(false);
@@ -215,7 +215,7 @@ final class SettingsAppearancePage extends SettingsPage {
         TextView t = new TextView(activity);
         t.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0378));
         t.setTextColor(ui.TEXT);
-        t.setTextSize(14);
+        t.setTextSize(Theme.T_TITLE);
         UiFont.apply(t, false);
         text.addView(t);
         row.addView(text);
@@ -225,7 +225,7 @@ final class SettingsAppearancePage extends SettingsPage {
         field.setHint("500");
         field.setHintTextColor(ui.HINT);
         field.setTextColor(ui.TEXT);
-        field.setTextSize(14);
+        field.setTextSize(Theme.T_TITLE);
         field.setSingleLine(true);
         field.setGravity(Gravity.END);
         field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
@@ -244,7 +244,7 @@ final class SettingsAppearancePage extends SettingsPage {
         TextView unit = new TextView(activity);
         unit.setText("ms");
         unit.setTextColor(ui.HINT);
-        unit.setTextSize(12);
+        unit.setTextSize(Theme.T_BODY_SMALL);
         unit.setPadding(ui.dp(6), 0, 0, 0);
         row.addView(unit);
 
@@ -320,7 +320,7 @@ final class SettingsAppearancePage extends SettingsPage {
         int seed = current != 0 ? current : host.customSlots()[18];
 
         final View chip = new View(activity);
-        chip.setBackground(Chrome.plate(seed, 4));
+        chip.setBackground(Chrome.plate(activity, seed, Theme.R_XS));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(40));
         clp.bottomMargin = ui.dp(10);
@@ -332,7 +332,7 @@ final class SettingsAppearancePage extends SettingsPage {
         hex.setHint(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0147));
         hex.setHintTextColor(ui.HINT);
         hex.setSingleLine(true);
-        hex.setTextSize(15);
+        hex.setTextSize(Theme.T_LARGE);
         hex.setTypeface(Typeface.MONOSPACE);
         hex.setTextColor(ui.TEXT);
         box.addView(hex);
@@ -340,7 +340,7 @@ final class SettingsAppearancePage extends SettingsPage {
         hex.addTextChangedListener(new android.text.TextWatcher() {
             public void afterTextChanged(android.text.Editable e) {
                 Integer c = SettingsUi.parseHex(e.toString());
-                chip.setBackground(Chrome.plate(c != null ? c : seed, 4));
+                chip.setBackground(Chrome.plate(activity, c != null ? c : seed, Theme.R_XS));
             }
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             public void onTextChanged(CharSequence s, int a, int b, int c) {}

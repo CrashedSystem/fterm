@@ -407,7 +407,7 @@
     <string name="profile_unnamed">(sans nom)</string>
     <string name="profile_edit_used_by_tabs">Modifier le profil utilisé à l\'ouverture d\'un onglet</string>
     <string name="profile_default_shell">Shell par défaut</string>
-    <string name="splash_connecting">Connexion au shell…</string>
+    <string name="splash_connecting">Recherche des shells…</string>
     <string name="close_tab_message">Fermer cet onglet ? Le shell va se terminer.</string>
     <string name="close_tab_confirm">Fermer</string>
     <string name="about_status">" sessions · "</string>

@@ -52,7 +52,7 @@ final class SettingsSchemeEditor {
         final EditText field = new EditText(mActivity);
         field.setText(name);
         field.setSingleLine(true);
-        field.setTextSize(14);
+        field.setTextSize(Theme.T_TITLE);
         field.setTypeface(Typeface.MONOSPACE);
         field.setTextColor(mUi.TEXT);
         field.setHintTextColor(mUi.HINT);
@@ -63,7 +63,7 @@ final class SettingsSchemeEditor {
         TextView note = new TextView(mActivity);
         note.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0252));
         note.setTextColor(mUi.HINT);
-        note.setTextSize(10.5f);
+        note.setTextSize(Theme.T_CAPTION);
         note.setPadding(0, mUi.dp(6), 0, 0);
         box.addView(note);
 

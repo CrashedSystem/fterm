@@ -45,7 +45,13 @@ public class BellTest {
         String main = read(root + "/app/src/io/github/crashedsystem/terminal/MainActivity.java");
         check(main.contains("mBell.ring(mPrefs.bellVibrate(), mPrefs.bellSound())"),
                 "MainActivity rings with the user's settings");
-        check(main.contains("mActive.session != session"), "and only for the active tab");
+        // The bell rings only in the tab on screen; a bell in any other tab marks that tab
+        // instead of being dropped. The previous rule was "ignore background bells", which
+        // made an event in another shell both silent and unmarked - the worst combination.
+        check(main.contains("mActive.session == session"),
+                "the bell rings for the tab on screen");
+        check(main.contains("markUnread(session)"),
+                "and a bell elsewhere marks that tab rather than vanishing");
 
         // The toggles must be reachable, or the bell cannot be turned off.
         String settings = SettingsSources.all(

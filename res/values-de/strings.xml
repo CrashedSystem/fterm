@@ -407,7 +407,7 @@
     <string name="profile_unnamed">(unbenannt)</string>
     <string name="profile_edit_used_by_tabs">Das Profil bearbeiten, das beim Öffnen eines Tabs genutzt wird</string>
     <string name="profile_default_shell">Standardshell</string>
-    <string name="splash_connecting">Verbindung zur Shell…</string>
+    <string name="splash_connecting">Shells werden gesucht…</string>
     <string name="close_tab_message">Diesen Tab schließen? Die Shell wird beendet.</string>
     <string name="close_tab_confirm">Schließen</string>
     <string name="about_status">" Sitzungen · "</string>

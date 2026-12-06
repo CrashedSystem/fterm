@@ -409,7 +409,7 @@
     <string name="profile_unnamed">(名前なし)</string>
     <string name="profile_edit_used_by_tabs">タブを開くときに使うプロファイルを編集</string>
     <string name="profile_default_shell">既定のシェル</string>
-    <string name="splash_connecting">シェルに接続しています…</string>
+    <string name="splash_connecting">シェルを探しています…</string>
     <string name="close_tab_message">このタブを閉じますか？シェルが終了します。</string>
     <string name="close_tab_confirm">閉じる</string>
     <string name="about_status">" セッション · "</string>

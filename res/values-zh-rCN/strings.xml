@@ -409,7 +409,7 @@
     <string name="profile_unnamed">（未命名）</string>
     <string name="profile_edit_used_by_tabs">编辑打开标签页时使用的配置文件</string>
     <string name="profile_default_shell">默认 shell</string>
-    <string name="splash_connecting">正在连接 shell…</string>
+    <string name="splash_connecting">正在查找 Shell…</string>
     <string name="close_tab_message">关闭此标签页？shell 将被终止。</string>
     <string name="close_tab_confirm">关闭</string>
     <string name="about_status">" 会话 · "</string>

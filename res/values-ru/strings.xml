@@ -407,7 +407,7 @@
     <string name="profile_unnamed">(без имени)</string>
     <string name="profile_edit_used_by_tabs">Изменить профиль, используемый при открытии вкладки</string>
     <string name="profile_default_shell">Оболочка по умолчанию</string>
-    <string name="splash_connecting">Подключение к оболочке…</string>
+    <string name="splash_connecting">Поиск оболочек…</string>
     <string name="close_tab_message">Закрыть эту вкладку? Оболочка завершится.</string>
     <string name="close_tab_confirm">Закрыть</string>
     <string name="about_status">" сессий · "</string>

@@ -48,17 +48,17 @@ final class FindBar {
         mBar = new LinearLayout(activity);
         mBar.setOrientation(LinearLayout.HORIZONTAL);
         mBar.setGravity(Gravity.CENTER_VERTICAL);
-        mBar.setBackgroundColor(0xff26292f);
-        mBar.setPadding(dp(10), 0, dp(6), 0);
+        mBar.setBackgroundColor(Theme.CARD);
+        mBar.setPadding(dp(Theme.S4), 0, dp(Theme.S2), 0);
         mBar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
         mBar.setVisibility(View.GONE);
 
         mField = new EditText(activity);
         mField.setSingleLine(true);
-        mField.setTextSize(13);
-        mField.setTextColor(0xffe6e6e6);
-        mField.setHintTextColor(0xff8a8a8a);
+        mField.setTextSize(Theme.T_BODY);
+        mField.setTextColor(Theme.TEXT);
+        mField.setHintTextColor(Theme.TEXT_DIM);
         mField.setHint(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0063));
         mField.setBackground(null);
         mField.setPadding(0, 0, 0, 0);
@@ -77,8 +77,8 @@ final class FindBar {
                 ViewGroup.LayoutParams.MATCH_PARENT, 1f));
 
         mCount = new TextView(activity);
-        mCount.setTextSize(11);
-        mCount.setTextColor(0xff9a9a9a);
+        mCount.setTextSize(Theme.T_SUB);
+        mCount.setTextColor(Theme.TEXT_DIM);
         mCount.setGravity(Gravity.CENTER);
         mCount.setSingleLine(true);
         mCount.setPadding(dp(6), 0, dp(6), 0);
@@ -88,10 +88,10 @@ final class FindBar {
         TextView aa = label("Aa");
         aa.setOnClickListener(v -> {
             mCaseSensitive = !mCaseSensitive;
-            aa.setTextColor(mCaseSensitive ? 0xffffffff : 0xff8a8a8a);
+            aa.setTextColor(mCaseSensitive ? Theme.ACCENT : Theme.TEXT_DIM);
             research();
         });
-        aa.setTextColor(0xff8a8a8a);
+        aa.setTextColor(Theme.TEXT_DIM);
         mBar.addView(aa);
 
         TextView prev = label("\u2039");
@@ -110,8 +110,8 @@ final class FindBar {
     private TextView label(String text) {
         TextView t = new TextView(mActivity);
         t.setText(text);
-        t.setTextSize(15);
-        t.setTextColor(0xffcfcfcf);
+        t.setTextSize(Theme.T_LARGE);
+        t.setTextColor(Theme.TEXT_DIM);
         t.setGravity(Gravity.CENTER);
         t.setIncludeFontPadding(false);
         t.setPadding(dp(12), 0, dp(12), 0);

@@ -35,7 +35,7 @@ final class SettingsHeader {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, ui.dp(8), 0, ui.dp(8));
+        row.setPadding(0, ui.dp(Theme.S5), 0, ui.dp(Theme.S4));
 
         if (page != null) {
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
@@ -75,7 +75,7 @@ final class SettingsHeader {
             crumb.setText(trail);
         }
         crumb.setTextColor(ui.TEXT);
-        crumb.setTextSize(page == null ? 18 : 13);
+        crumb.setTextSize(page == null ? Theme.T_DISPLAY + 1 : Theme.T_BODY);
         crumb.setSingleLine(true);
         crumb.setEllipsize(TextUtils.TruncateAt.END);
         UiFont.apply(crumb, page == null);

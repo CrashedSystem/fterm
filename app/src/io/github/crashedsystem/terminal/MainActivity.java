@@ -53,6 +53,9 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     private LinearLayout mTabStrip;
     private HorizontalScrollView mTabScroll;
     private FrameLayout mTermFrame;
+    private MicaBackdrop mMica;   // the backdrop the whole column sits on
+    /** The card the terminal sits on; see {@link Pane}. */
+    private FrameLayout mPane;
     private FindBar mFind;
     KeyBar mKeyBar;
     TerminalView mTermView;
@@ -145,7 +148,6 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     private void buildUi() {
         mRoot = new LinearLayout(this);
         mRoot.setOrientation(LinearLayout.VERTICAL);
-        mRoot.setBackgroundColor(0xff1e1e1e);
 
         // Tab strip + split button, in TabBar: the row is its own layout, and this method
         // was over the line budget the structure test enforces.
@@ -154,11 +156,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mTabStrip = bar.strip;
         mTabScroll = bar.scroll;
 
-        // Terminal
-        mTermFrame = new FrameLayout(this);
-        mTermFrame.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
+        // Terminal on a card, not filling the screen (see Pane).
         mTermView = new TerminalView(this, null);
         mTermView.setTerminalViewClient(this);
         // The stock app sets these from XML (activity_termux.xml). Built in code there is no
@@ -168,7 +166,11 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mTermView.setFocusableInTouchMode(true);
         mTermView.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        mTermFrame.addView(mTermView);
+        // mPane is the weighted holder; mTermFrame is the card inside it. Boot and the inset
+        // pass operate on "the view holding the terminal", so they get the card - given the
+        // holder, the splash would remove the card and the shell with it.
+        mPane = Pane.attach(this, mTermView);
+        mTermFrame = Pane.card(mPane);
         // Right-click on a tablet or in DeX: the view hands the event over, the menu is ours.
         TerminalMenu.attach(this, mTermView);
 
@@ -190,10 +192,13 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mRoot.addView(mTopBar);
         mFind = new FindBar(this, mTermView);
         mRoot.addView(mFind.view());
-        mRoot.addView(mTermFrame);
-        mRoot.addView(mKeyBar.view());
-        setContentView(mRoot);
-        EdgeToEdge.applyInsets(mRoot, mTopBar, mKeyBar.view(), mTermFrame, 38, 88);
+        mRoot.addView(mPane);
+        mRoot.addView(mKeyBar.view(), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(KeyBar.HEIGHT_DP)));
+        mMica = MicaBackdrop.wrap(this, mRoot);
+        mMica.apply(Schemes.isOled(mScheme, mCustom));
+        setContentView(mMica);
+        EdgeToEdge.applyInsets(mRoot, mTopBar, mKeyBar.view(), mTermFrame, TabBar.HEIGHT_DP, KeyBar.HEIGHT_DP);
 
         mChrome = new Chrome(this, new Chrome.Commands() {
             @Override public void newTab() { MainActivity.this.newTab(true); }
@@ -234,14 +239,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
 
     // ---------------------------------------------------------------- sessions
 
-    /**
-     * Bring the terminal up.
-     *
-     * The daemon owns the shells, so the first question is "what is still alive?". A shell
-     * left over from a previous launch keeps its screen and its running process; only when
-     * the daemon has none do we open a fresh one. That is the whole point of keeping the
-     * PTY outside the app: closing the app must not end a build.
-     */
+    /** A leftover shell keeps its screen; a fresh one opens only when the daemon has none. */
     private void startSessions() {
         final String token = mPrefs.token();
         if (token.isEmpty()) {
@@ -255,7 +253,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
             List<Integer> live = null;
             String failure = null;
             try {
-                live = DaemonClient.liveSessions(mPrefs.host(), mPrefs.port(), token, 2500);
+                live = DaemonClient.liveSessions(mPrefs.host(), mPrefs.port(), token, 900);
             } catch (DaemonClient.Failure f) {
                 failure = f.getMessage();
             }
@@ -263,29 +261,29 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
             final String err = failure;
             mUi.post(() -> {
                 if (err != null) {
-                    // The token exists but the daemon did not answer. This is the
-                    // "swiped the app, came back, nothing works" hole: provisioning (which
-                    // would ask the keeper to revive the daemon) only runs when the token is
-                    // MISSING, so a stale token meant the app sat on an error dialog forever.
-                    // Re-provisioning is safe here - the keeper publishes the same token
-                    // unless the daemon regenerated it, and if it did, the new token lands
-                    // and the retry below connects.
+                    // The token exists but the daemon did not answer: provisioning only runs
+                    // when the token is missing, so a stale token would sit on an error
+                    // forever. Re-provisioning is safe - the keeper republishes the same
+                    // token unless the daemon regenerated it, and a new one lands and connects.
                     beginProvisioning();
                     return;
                 }
-                for (int id : ids) {
-                    // The shell is the daemon's and outlived the app; the tab is this app's, so
-                    // it is given the look it had before its chip is drawn.
-                    Tab tab = addTab(id, null, mMeta.get(id));
-                    openSession(tab, false);
-                }
+                // Chips first, then every socket, and the tab the user was on last time.
+                // See SessionRestore for why each of those is a separate decision.
+                SessionRestore.run(ids, mMeta, mPrefs.activeTab(), new SessionRestore.Host() {
+                    @Override public void add(int id, TabMetaStore.Meta meta) {
+                        addTab(id, null, meta);
+                    }
+                    @Override public Tab find(int id) {
+                        for (Tab t : mTabs) if (t.id == id) return t;
+                        return null;
+                    }
+                    @Override public void activate(Tab tab) { MainActivity.this.activate(tab); }
+                    @Override public void open(Tab tab) { openSession(tab, false); }
+                });
                 mMeta.prune(ids);   // an id the daemon dropped is a shell that exited
-                if (mTabs.isEmpty()) {
-                    newTab(true);
-                } else {
-                    activate(mTabs.get(0));
-                    showKeyboardSoon();
-                }
+                if (mTabs.isEmpty()) newTab(true);
+                else showKeyboardSoon();
                 // The terminal is on screen, so a shell exists or is about to: this is the
                 // first moment the notification and photo permissions mean anything.
                 mDeferredPermsAsked = Permissions.requestDeferred(MainActivity.this,
@@ -479,17 +477,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         updateChip(tab);
     }
 
-    /**
-     * The tab's own menu: what you get by holding the tab instead of hitting its X.
-     *
-     * <p>Rename and colour are per tab and cosmetic; duplicate and move change the tab set.
-     * Close is repeated here so the menu is the one place that lists the tab's whole
-     * vocabulary - the X stays the fast path, not the only path.
-     *
-     * <p>Move entries are only listed when there is somewhere to move to. A greyed-out row
-     * is a row the user has to read and reject; a list that only offers what is possible is
-     * shorter and never lies.
-     */
+    /** The tab's own menu, on a long press; {@link TabMenu} owns which rows exist. */
     private void showTabMenu(Tab tab) {
         if (mChrome == null) return;
         Chrome.Row[] rows = TabMenu.rowsFor(mTabs.indexOf(tab), mTabs.size(),
@@ -557,7 +545,17 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         int[] palette = Schemes.colors(mScheme, mCustom);
         new TabStrip(this, tabIconFor(tab)).paint(tab.chipView, tab.title, tab == mActive,
                 palette[com.termux.terminal.TextStyle.COLOR_INDEX_BACKGROUND],
-                Schemes.isOled(mScheme, mCustom), tab.color);
+                Schemes.isOled(mScheme, mCustom), tab.color, tab.unread);
+    }
+
+    /** Flag the tab an event came from, unless it is the one on screen. */
+    private void markUnread(TerminalSession session) {
+        for (Tab t : mTabs) {
+            if (t.session == session && t != mActive) {
+                t.unread = true;
+                updateChip(t);
+            }
+        }
     }
 
     /** Put a tab's session on the terminal surface, replacing a "connecting…" splash. */
@@ -571,6 +569,12 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
 
     private void activate(Tab tab) {
         mActive = tab;
+        // Remembered on the selection itself, so a process the system kills while the app is
+        // in the background still comes back to the right shell.
+        mPrefs.setActiveTab(tab.id);
+        // Looking at a tab is acknowledging it. Clearing here rather than on a timer is what
+        // makes the mark mean "you have not seen this" instead of "this happened recently".
+        tab.unread = false;
         for (Tab t : mTabs) updateChip(t);
         // Scroll the strip so the newly active tab is on screen. Opening a profile from the
         // menu is exactly the case where it is not: the strip is already full, so the new
@@ -720,18 +724,19 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mPrefs.setScheme(index);
         // A custom index names one entry of the list, so the editable slots follow it here.
         mCustom = mCustoms.slotsForScheme(index);
-        // On the OLED scheme every surface goes to true black; a #1e1e1e strip next to a
-        // #000000 terminal is a visible seam and, on OLED, lit pixels.
+        // One surface for the chrome, one step for the tabs and keys. The three greys this
+        // used to hold were close enough to look like an accident and far enough apart to
+        // show a seam across the screen; the scale now lives in Theme.
         final boolean oled = Schemes.isOled(index, mCustom);
-        final int chrome = oled ? 0xff000000 : 0xff1e1e1e;
-        final int bar = oled ? 0xff0a0a0a : 0xff2b2b2b;
-        final int keys = oled ? 0xff0d0d0d : 0xff252526;
-        mRoot.setBackgroundColor(chrome);
-        if (mTopBar != null) mTopBar.setBackgroundColor(bar);
-        if (mTabStrip != null) mTabStrip.setBackgroundColor(bar);
+        // Bars are transparent: they show the Mica backdrop, lifted by a translucent overlay.
+        if (mMica != null) mMica.apply(oled);
+        if (mTopBar != null) mTopBar.setBackground(MicaBackdrop.commanding(oled));
+        if (mTabStrip != null) mTabStrip.setBackground(null);
         if (mKeyBar != null) mKeyBar.applyTheme(oled);
-        if (mTabScroll != null) mTabScroll.setBackgroundColor(bar);
-        if (mTermFrame != null) mTermFrame.setBackgroundColor(chrome);
+        if (mTabScroll != null) mTabScroll.setBackground(null);
+        Pane.applyScheme(mPane, oled);
+        mTermView.setTerminalBackgroundAlpha(1f);
+        mTermView.setTerminalTexture(Grain.tile(Theme.PANE_GRAIN));
         if (mActive != null && mActive.session != null) applySchemeTo(mActive.session);
     }
 
@@ -768,12 +773,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         if (index >= 0 && index < mTabs.size()) activate(mTabs.get(index));
     }
 
-    /**
-     * Windows Terminal's dropdown menu.
-     *
-     * The order is WT's: create things first, then act on the current tab, then the app. Each
-     * entry names the keyboard shortcut it mirrors, so the menu also teaches the hardware path.
-     */
+    /** The dropdown menu; Chrome owns the order and the shortcut labels. */
     private void showCommandMenu(View anchor) {
         // The menu lives in Chrome, where the glyphs are; the activity names only the anchor.
         if (mChrome != null) mChrome.menu(anchor);
@@ -785,11 +785,8 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     }
 
     /**
-     * The font importer is the one place the app still leaves for another activity.
-     *
-     * <p>A document picker cannot be replaced by anything in-process: the grant on the picked
-     * file only exists on the returned intent, so the result has to come back here and be
-     * handed to the sheet.
+     * The font importer is the one place the app still leaves for another activity: the grant
+     * on a picked file exists only on the returned intent, so the result comes back here.
      */
     @Override
     protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
@@ -861,15 +858,10 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     }
 
     /**
-     * F1..F12 from the key bar's function layer.
-     *
-     * <p>Routed through {@link TerminalView#handleKeyCode} like every other special key, which
-     * is what makes the emulator translate it with the running program's terminfo: a TUI that
-     * asked for {@code kf1=\eOP} gets that, and a shell that expects {@code \e[11~} gets that.
-     * Sending a hardcoded sequence was the reason F-keys used to break inside vim.
-     *
-     * <p>No flood guard runs here. These cells repeat while held, and the point of a repeat is
-     * a stream of identical codes; the guard's 40 ms floor would swallow every other one.
+     * F1..F12 from the key bar's function layer: through {@link TerminalView#handleKeyCode},
+     * so the emulator translates them with the running program's terminfo (a TUI asking for
+     * {@code kf1=\eOP} gets that, a shell expecting {@code \e[11~} gets that). No flood guard:
+     * these cells repeat while held, and its 40 ms floor would swallow every other one.
      */
     private void sendFunctionKey(int number) {
         if (number < 1 || number > 12) return;
@@ -878,7 +870,8 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         clearSticky();
     }
 
-    private void clearSticky() {        mFn = false;
+    private void clearSticky() {
+        mFn = false;
         if (mKeyBar != null) mKeyBar.clear();
     }
 
@@ -999,15 +992,15 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     /**
      * Back, from either path (the API 33+ callback or {@link #onBackPressed()}).
      *
-     * <p>The order is the point: the find bar is the innermost thing on screen, so Back closes
-     * it first. The API 33+ callback was written without that check, so on a current device
-     * Back closed the whole app while the find bar was open - the two paths disagreed.
+     * <p>The layers are offered the press in order, innermost first - settings over the
+     * terminal, then the find bar over the pane - and only what none of them takes falls
+     * through to Escape or to finishing the activity. {@link BackRouter} holds the order.
      */
     private void handleBack() {
-        if (mFind != null && mFind.isOpen()) {
-            mFind.hide();
-            return;
-        }
+        boolean consumed = BackRouter.route(
+                mSettings != null && mSettings.isOpen() ? mSettings::backOrDismiss : null,
+                mFind != null && mFind.isOpen() ? () -> { mFind.hide(); return true; } : null);
+        if (consumed) return;
         if (mPrefs.backIsEscape() && mActive != null && mActive.session != null) {
             sendEscape("esc");
             return;
@@ -1313,15 +1306,20 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         // is the point (a build finished while you were reading another tab).
         if (mNotifier == null) mNotifier = new Notifier(this);
         mNotifier.post(title, body);
+        markUnread(session);
     }
 
     @Override
     public void onBell(TerminalSession session) {
-        // Ring only for the tab the user is looking at: a background build finishing is not
-        // worth a buzz if another tab is on screen.
-        if (mActive == null || mActive.session != session) return;
-        if (mBell == null) mBell = new Bell(this);
-        mBell.ring(mPrefs.bellVibrate(), mPrefs.bellSound());
+        // The active tab rings; any other tab gets the unread mark instead. Returning early
+        // for a background tab, as this did, meant a shell finishing elsewhere was silent and
+        // unmarked - the one combination that loses the event completely.
+        if (mActive != null && mActive.session == session) {
+            if (mBell == null) mBell = new Bell(this);
+            mBell.ring(mPrefs.bellVibrate(), mPrefs.bellSound());
+            return;
+        }
+        markUnread(session);
     }
 
     @Override

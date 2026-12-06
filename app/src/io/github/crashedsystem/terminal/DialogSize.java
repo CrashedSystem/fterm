@@ -4,36 +4,57 @@ import android.app.Dialog;
 import android.content.Context;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 
 /**
- * How wide a floating surface may get on a big screen.
+ * How big a floating surface may get, and what shape it takes.
  *
- * <p>The settings sheet and the command palette were {@code MATCH_PARENT} wide by design: on a
- * phone that is the whole width of the thing you are using, which is right. On a 12" tablet it
- * is a page of rows whose label and value sit a thousand dp apart, and the eye has to travel
- * the width of the screen to read one setting. Windows Terminal does not do this - its
- * settings page is a column - so the width is capped here and the surface is centred.
+ * <p>The settings surface is the Windows 11 one: a window that fills most of the screen and
+ * splits into a navigation column and a content pane once there is room for both. A phone has
+ * room for neither - 360dp of width shared between a sidebar and a page leaves two columns of
+ * unusable text - so the same surface is one column there, and Back steps between the levels
+ * the sidebar would have shown.
  *
- * <p>The size is applied on every {@code render()}/{@code show()}, not once: the manifest
- * keeps the activity alive across a rotation ({@code configChanges} has orientation and
- * screenSize), so a sheet opened in portrait kept the portrait height when the device turned
- * and cut off its own bottom edge.
+ * <p>The split is decided here rather than in the sheet because it is a question about the
+ * window, and the sheet is rebuilt on every render: a threshold read from the sheet would be
+ * re-decided on every keystroke in a text field.
  */
 final class DialogSize {
 
-    /** The widest the settings sheet grows; a comfortable column, not a full 12" window. */
-    private static final int SHEET_MAX_DP = 640;
-    /** The palette is a list of short labels, so it caps narrower than the sheet. */
+    /** The widest the settings window grows; a page, not a 12" expanse. */
+    private static final int SHEET_MAX_DP = 960;
+    /** The palette is a list of short labels, so it caps narrower. */
     private static final int PALETTE_MAX_DP = 560;
 
-    private DialogSize() {}
+    /**
+     * Below this width the sheet is one column.
+     *
+     * <p>600dp is Android's own tablet threshold and is enough for a 200dp sidebar plus a
+     * readable page. Under it, a split would put a label and its value forty characters apart
+     * in a 240dp pane, which is worse than pushing a page over the list.
+     */
+    static final int SPLIT_MIN_DP = 600;
 
-    /** Settings: as tall as it was, but no wider than a column, and centred. */
+    private DialogSize() {
+    }
+
+    /**
+     * Whether this window is wide enough for the sidebar and the content side by side.
+     *
+     * <p>Read from the screen, not from the dialog: the dialog's own width is what this file
+     * sets, so asking it would be circular.
+     */
+    static boolean sideBySide(Context context) {
+        int widthPx = context.getResources().getDisplayMetrics().widthPixels;
+        return widthPx >= dp(context, SPLIT_MIN_DP);
+    }
+
+    /** Settings: near full height, as wide as the split needs or a column if it cannot. */
     static void sheet(Dialog dialog, Context context) {
-        width(dialog, context, SHEET_MAX_DP,
-                (int) (context.getResources().getDisplayMetrics().heightPixels * 0.90f));
+        int height = (int) (context.getResources().getDisplayMetrics().heightPixels * 0.94f);
+        width(dialog, context, SHEET_MAX_DP, height);
     }
 
     /** The command palette: the same treatment, at a height that keeps the list usable. */

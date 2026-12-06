@@ -143,10 +143,25 @@ public final class TabMetaStoreTest {
 
         check(main.contains("new TabMetaStore(mPrefs.tabMeta(), mPrefs::setTabMeta)"),
                 "the store is built from the preference it writes to");
-        check(main.contains("addTab(id, null, mMeta.get(id))"),
+        // The restore loop lives in SessionRestore now (the activity is at its line budget),
+        // so the look is fetched there and handed to addTab through the host interface.
+        String restore = read(dir + "SessionRestore.java");
+        check(restore.contains("host.add(id, meta == null ? null : meta.get(id))"),
                 "a session the daemon still has gets its tab back, not a default one");
+        check(main.contains("addTab(id, null, meta)"),
+                "and the activity builds that tab instead of inventing a default one");
         check(main.contains("mMeta.prune(ids)"),
                 "and an id the daemon no longer has is forgotten, so it cannot be inherited");
+        // The selection is restored before the sockets open, and it is remembered when the
+        // user changes it - otherwise a restore opens the oldest shell instead of theirs.
+        check(restore.contains("mPrefs.activeTab()") || restore.contains("wantId"),
+                "the restore is told which tab was active");
+        check(main.contains("mPrefs.setActiveTab(tab.id)"),
+                "and the activity records every change of selection");
+        int setActive = main.indexOf("mPrefs.setActiveTab(tab.id)");
+        int activateBody = main.indexOf("private void activate(Tab tab)");
+        check(activateBody >= 0 && setActive > activateBody,
+                "from inside activate, so no path can change tabs without it");
         check(tab.contains("void applyMeta(TabMetaStore.Meta meta)"),
                 "the fields it restores live with the fields themselves");
 

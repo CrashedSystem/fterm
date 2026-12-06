@@ -7,6 +7,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -128,8 +129,25 @@ final class Chrome {
         };
 
         final android.widget.ArrayAdapter<Entry> adapter =
-                new android.widget.ArrayAdapter<>(mActivity,
-                        android.R.layout.simple_list_item_1, entries);
+                new android.widget.ArrayAdapter<Entry>(mActivity,
+                        android.R.layout.simple_list_item_1, entries) {
+                    @Override
+                    public View getView(int position, View convertView, ViewGroup parent) {
+                        TextView row = (TextView) super.getView(position, convertView, parent);
+                        // The platform's simple_list_item_1 is the theme's face, size and ink.
+                        // Inside this plate that is a second visual language, so the three are
+                        // set here: the same face the menus use, a row height that gives the
+                        // list air, and the sheet's own text colour.
+                        row.setTextSize(Theme.T_TITLE);
+                        row.setTextColor(TEXT);
+                        row.setPadding(dp(mActivity, Theme.S5 + 2), dp(mActivity, Theme.S5),
+                                dp(mActivity, Theme.S5 + 2), dp(mActivity, Theme.S5));
+                        row.setSingleLine(true);
+                        row.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        UiFont.apply(row, false);
+                        return row;
+                    }
+                };
         final android.widget.ListView list = new android.widget.ListView(mActivity);
         list.setAdapter(adapter);
         list.setDividerHeight(0);
@@ -138,12 +156,12 @@ final class Chrome {
         final EditText filter = new EditText(mActivity);
         filter.setHint(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0068));
         filter.setSingleLine(true);
-        filter.setTextSize(13.5f);
+        filter.setTextSize(Theme.T_BODY);
         filter.setTextColor(TEXT);
         filter.setHintTextColor(HINT);
         filter.setBackground(null);
-        filter.setPadding(dp(mActivity, 14), dp(mActivity, 10), dp(mActivity, 14),
-                dp(mActivity, 10));
+        filter.setPadding(dp(mActivity, Theme.S5 + 2), dp(mActivity, Theme.S4), dp(mActivity, Theme.S5 + 2),
+                dp(mActivity, Theme.S4));
         // Focusable by touch, not by default: the list is the primary surface. WT's palette
         // does focus its box, but WT always has a keyboard; here focusing it would raise the
         // IME over the list.
@@ -159,8 +177,8 @@ final class Chrome {
 
         LinearLayout box = new LinearLayout(mActivity);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(plate(SHEET_BG, 10));
-        box.setPadding(0, dp(mActivity, 6), 0, 0);
+        box.setBackground(plate(mActivity, SHEET_BG, Theme.R_LG));
+        box.setPadding(0, dp(mActivity, Theme.S2), 0, 0);
         box.addView(filter, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -256,15 +274,15 @@ final class Chrome {
     void tabMenu(String title, final Row[] rows) {
         LinearLayout list = new LinearLayout(mActivity);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(0, dp(mActivity, 4), 0, dp(mActivity, 4));
-        list.setBackground(plate(SHEET_BG, 10));
+        list.setPadding(0, dp(mActivity, Theme.S1), 0, dp(mActivity, Theme.S1));
+        list.setBackground(plate(mActivity, SHEET_BG, Theme.R_LG));
 
         final android.app.Dialog dialog = new android.app.Dialog(mActivity);
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
 
         TextView heading = new TextView(mActivity);
         heading.setText(title);
-        heading.setTextSize(11);
+        heading.setTextSize(Theme.T_CAPTION);
         heading.setTextColor(HINT);
         heading.setSingleLine(true);
         heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -323,8 +341,8 @@ final class Chrome {
 
         LinearLayout list = new LinearLayout(mActivity);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(0, dp(mActivity, 4), 0, dp(mActivity, 4));
-        list.setBackground(plate(SHEET_BG, 10));
+        list.setPadding(0, dp(mActivity, Theme.S1), 0, dp(mActivity, Theme.S1));
+        list.setBackground(plate(mActivity, SHEET_BG, Theme.R_LG));
 
         final android.app.Dialog dialog = new android.app.Dialog(mActivity);
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
@@ -406,9 +424,17 @@ final class Chrome {
         LinearLayout row = new LinearLayout(mActivity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(mActivity, 12), dp(mActivity, 8), dp(mActivity, 12),
-                dp(mActivity, 8));
+        // The same 12dp gutter and 44dp height as a command row, so the profile block and
+        // the commands below it line up on the icon column instead of being two lists that
+        // happen to share a dialog.
+        row.setPadding(dp(mActivity, Theme.S5), 0, dp(mActivity, Theme.S5), 0);
+        row.setMinimumHeight(dp(mActivity, 52));
         row.setClickable(true);
+        android.util.TypedValue rtv = new android.util.TypedValue();
+        if (mActivity.getTheme().resolveAttribute(
+                android.R.attr.selectableItemBackground, rtv, true)) {
+            row.setBackgroundResource(rtv.resourceId);
+        }
         row.setOnClickListener(v -> {
             dialog.dismiss();
             if (profile == MANAGE) mCommands.manageProfiles();
@@ -425,12 +451,15 @@ final class Chrome {
         plate.setImageDrawable(TabIcons.isGlyph(mark) ? new Glyph(mark, ICON)
                 : new Glyph("terminal", ICON));
         plate.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-        plate.setBackground(plate(CARD_HI, 6));
+        plate.setBackground(plate(mActivity, CARD_HI, 9));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
-                dp(mActivity, 30), dp(mActivity, 30));
-        plp.rightMargin = dp(mActivity, 10);
-        plate.setPadding(dp(mActivity, 5), dp(mActivity, 5), dp(mActivity, 5),
-                dp(mActivity, 5));
+                dp(mActivity, 34), dp(mActivity, 34));
+        plp.rightMargin = dp(mActivity, Theme.S3 + 4);
+        // 8dp of inset in a 34dp plate leaves an 18dp glyph: at 6dp in 28dp the mark was
+        // 16dp inside a box only slightly larger, which is why the icons looked blurred
+        // into their squares rather than sitting on them.
+        plate.setPadding(dp(mActivity, 8), dp(mActivity, 8), dp(mActivity, 8),
+                dp(mActivity, 8));
         plate.setLayoutParams(plp);
         row.addView(plate);
 
@@ -443,7 +472,7 @@ final class Chrome {
                 : profile == MANAGE ? AppStrings.s(R.string.profiles_manage)
                 : profile.name.isEmpty() ? AppStrings.s(R.string.profile_unnamed) : profile.name);
         name.setTextColor(TEXT);
-        name.setTextSize(13.5f);
+        name.setTextSize(Theme.T_TITLE);
         UiFont.apply(name, true);
         text.addView(name);
         TextView sub = new TextView(mActivity);
@@ -451,20 +480,21 @@ final class Chrome {
                 : profile == MANAGE ? AppStrings.s(R.string.profile_edit_used_by_tabs)
                 : profile.subtitle().isEmpty() ? AppStrings.s(R.string.profile_default_shell) : profile.subtitle());
         sub.setTextColor(HINT);
-        sub.setTextSize(10.5f);
+        sub.setTextSize(Theme.T_CAPTION);
         text.addView(sub);
         row.addView(text);
 
         return row;
     }
 
-    /** Glyph, name, and the shortcut in its own right-aligned column. */    private View menuRow(Row r, android.app.Dialog dialog) {
+    /** Glyph, name, and the shortcut in its own right-aligned column. */
+    private View menuRow(Row r, android.app.Dialog dialog) {
         LinearLayout row = new LinearLayout(mActivity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(mActivity, 12), 0, dp(mActivity, 12), 0);
+        row.setPadding(dp(mActivity, Theme.S5), 0, dp(mActivity, Theme.S5), 0);
         row.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(mActivity, 42)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(mActivity, 44)));
         // Platform ripple, so a tap is acknowledged; the sheet keeps its own surface colour.
         android.util.TypedValue tv = new android.util.TypedValue();
         if (mActivity.getTheme().resolveAttribute(
@@ -477,26 +507,33 @@ final class Chrome {
             r.action.run();
         });
 
-        View glyph = icon(mActivity, r.glyph, 18, true, null);
-        glyph.setPadding(0, 0, 0, 0);
-        row.addView(glyph);
+        // A fixed 24dp slot for every row, so the labels form one column whatever glyph is
+        // in front of them. The previous version added each glyph at its own size and let the
+        // label margin do the aligning, which left a ragged edge down the list.
+        FrameLayout slot = new FrameLayout(mActivity);
+        slot.setLayoutParams(new LinearLayout.LayoutParams(dp(mActivity, 24), dp(mActivity, 24)));
+        View glyph = icon(mActivity, r.glyph, 19, true, null);
+        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(dp(mActivity, 19), dp(mActivity, 19));
+        glp.gravity = Gravity.CENTER;
+        slot.addView(glyph, glp);
+        row.addView(slot);
 
         TextView label = new TextView(mActivity);
         label.setText(r.label);
-        label.setTextSize(13.5f);
+        label.setTextSize(Theme.T_TITLE);
         label.setTextColor(TEXT);
         label.setSingleLine(true);
         UiFont.apply(label, false);
         LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        labelLp.leftMargin = dp(mActivity, 12);
+        labelLp.leftMargin = dp(mActivity, Theme.S4 + 4);
         label.setLayoutParams(labelLp);
         row.addView(label);
 
         TextView hint = new TextView(mActivity);
         hint.setText(r.shortcut == null ? "" : r.shortcut);
-        hint.setTextSize(11.5f);
-        hint.setTextColor(HINT);
+        hint.setTextSize(Theme.T_SUB);
+        hint.setTextColor(Theme.TEXT_FAINT);
         hint.setSingleLine(true);
         UiFont.apply(hint, false);
         hint.setGravity(Gravity.END);
@@ -582,7 +619,7 @@ final class Chrome {
 
         TextView t = new TextView(context);
         t.setText(title);
-        t.setTextSize(17);
+        t.setTextSize(Theme.T_DISPLAY);
         t.setTextColor(TEXT);
         UiFont.apply(t, true);
         t.setLayoutParams(new LinearLayout.LayoutParams(
@@ -595,15 +632,15 @@ final class Chrome {
     }
 
     // ------------------------------------------------------------------ icon strip
-    private static final int ICON = 0xffc8ccd4;
-    private static final int ICON_DIM = 0xff8a8f99;
-    private static final int SHEET_BG = 0xff1f2126;
-    private static final int CARD_HI = 0xff34383f;
-    private static final int TEXT = 0xffe8eaee;
-    private static final int HINT = 0xff8a8f99;
-    private static final int HAIRLINE = 0xff2c2f36;
-    /** WT's accent: the selection colour, and the only saturated colour in the chrome. */
-    static final int ACCENT = 0xff4a9eff;
+    private static final int ICON = Theme.TEXT;
+    private static final int ICON_DIM = Theme.TEXT_DIM;
+    private static final int SHEET_BG = Theme.SHEET;
+    private static final int CARD_HI = Theme.CARD_HI;
+    private static final int TEXT = Theme.TEXT;
+    private static final int HINT = Theme.TEXT_DIM;
+    private static final int HAIRLINE = Theme.HAIRLINE;
+    /** The single saturated colour in the chrome; see {@link Theme#ACCENT}. */
+    static final int ACCENT = Theme.ACCENT;
 
     /**
      * A chrome glyph drawn as line art.
@@ -694,33 +731,36 @@ final class Chrome {
 
     // ------------------------------------------------------------------ shared looks
 
-    /** The flat rounded plate WT uses for tabs and dialogs. */
-    static android.graphics.drawable.Drawable plate(int color, int radiusDp) {
-        android.graphics.drawable.GradientDrawable d =
-                new android.graphics.drawable.GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(radiusDp);
-        return d;
+    /**
+     * The flat rounded plate every surface is built from: tabs, cards, dropdowns.
+     *
+     * <p>The radius goes through {@link Theme#plate} because {@code setCornerRadius} takes
+     * pixels, not dp. This helper used to pass its dp argument straight through, so every
+     * plate in the app was rounded to a fraction of what it asked for, and at this density
+     * (600dpi) the result read as a sharp-cornered box.
+     */
+    static android.graphics.drawable.Drawable plate(Context context, int color, int radiusDp) {
+        return Theme.plate(context, color, radiusDp);
     }
 
     /** A labelled row of the settings sheet: title line, optional hint, optional control. */
     static View row(Context context, String title, String hint) {
         LinearLayout col = new LinearLayout(context);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(0, dp(context, 10), 0, dp(context, 6));
+        col.setPadding(0, dp(context, Theme.S4), 0, dp(context, Theme.S2));
 
         TextView t = new TextView(context);
         t.setText(title);
-        t.setTextColor(0xffe8eaee);
-        t.setTextSize(14);
+        t.setTextColor(Theme.TEXT);
+        t.setTextSize(Theme.T_TITLE);
         UiFont.apply(t, false);
         col.addView(t);
 
         if (hint != null) {
             TextView h = new TextView(context);
             h.setText(hint);
-            h.setTextColor(0xff8a8f99);
-            h.setTextSize(11);
+            h.setTextColor(Theme.TEXT_DIM);
+            h.setTextSize(Theme.T_SUB);
             h.setGravity(Gravity.START);
             col.addView(h);
         }

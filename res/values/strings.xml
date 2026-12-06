@@ -409,7 +409,7 @@
     <string name="profile_unnamed">(unnamed)</string>
     <string name="profile_edit_used_by_tabs">Edit the profile used when opening a tab</string>
     <string name="profile_default_shell">Default shell</string>
-    <string name="splash_connecting">Connecting to the shell…</string>
+    <string name="splash_connecting">Looking for your shells…</string>
     <string name="close_tab_message">Close this tab? The shell will exit.</string>
     <string name="close_tab_confirm">Close</string>
     <string name="about_status"> sessions · </string>

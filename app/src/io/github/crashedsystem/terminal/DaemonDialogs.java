@@ -52,8 +52,8 @@ final class DaemonDialogs {
         input.setHint(AppStrings.s(R.string.i18n_0072));
         input.setSingleLine(true);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
-        input.setTextColor(0xffe6e6e6);
-        input.setHintTextColor(0xff888888);
+        input.setTextColor(Theme.TEXT);
+        input.setHintTextColor(Theme.TEXT_DIM);
 
         String copied = clipboardToken(a);
         if (copied != null) input.setText(copied);
