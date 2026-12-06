@@ -409,7 +409,7 @@
     <string name="profile_unnamed">(이름 없음)</string>
     <string name="profile_edit_used_by_tabs">탭을 열 때 쓰는 프로필 편집</string>
     <string name="profile_default_shell">기본 셸</string>
-    <string name="splash_connecting">셸에 연결하는 중…</string>
+    <string name="splash_connecting">셸을 찾는 중…</string>
     <string name="close_tab_message">이 탭을 닫을까요? 셸이 종료됩니다.</string>
     <string name="close_tab_confirm">닫기</string>
     <string name="about_status">개 세션 · </string>

@@ -48,14 +48,23 @@ public class KeyBarPrefsTest {
     check(kb.contains("F\" + i"), "F-labels are generated, not typed out");
     check(kb.contains("i <= 12") || kb.contains("<= 12"), "the layer covers F1..F12");
     check(kb.contains("setFnLayer"), "a layer switch exists");
-    check(kb.contains("mLeftTab") && kb.contains("mRightTab"), "both edge tabs exist");
-    check(kb.contains("View.INVISIBLE"), "the edge tab hides when it has no target");
-    // Direction matters more than existence: both tabs used to point at the layer they were
-    // already on, so the F keys were unreachable and neither tab did anything.
-    check(kb.contains("edgeTab(\"\\u2039\", () -> setFnLayer(false))"),
-            "the left tab returns to the main layer");
-    check(kb.contains("edgeTab(\"\\u203a\", () -> setFnLayer(true))"),
-            "and the right tab opens the function layer");
+    // The layer is reached by one visible switch on the right edge: a full-height column
+    // beside PgUp and PgDn. It replaced a pair of 16dp tabs (under the touch minimum, sitting
+    // on Esc and PgDn, drawn nearly invisible) and then a swipe.
+    check(!kb.contains("edgeTab("), "no edge tab: it was 16dp wide and stole Esc's taps");
+    check(kb.contains("layerSwitch()"), "the switch is built by its own method");
+    check(kb.contains("Gravity.END"), "and sits on the right edge");
+    check(kb.contains("LAYER_W_DP"), "with its width reserved out of the key rows");
+    // A swipe is gone on purpose: it fires after the finger has moved, nothing on screen
+    // announces it, and it changes what the next key press means. A visible control does the
+    // same job without any of those three problems.
+    check(!kb.contains("claimSwipe") && !kb.contains("onInterceptTouchEvent"),
+            "no swipe: no intercepting gesture handler on the bar");
+    check(!kb.contains("SWIPE_SLOP_DP"), "and no slop constant left behind");
+    // The chevron has to say where it goes, or it is a button with no label.
+    check(kb.contains("setFnLayer(!mFnLayer)"), "the switch toggles the layer");
+    check(kb.contains("paintSwitch"), "and its face is repainted when the layer changes");
+    check(kb.contains("mRepeat.stop()"), "the bar stops the repeat chain on a layer change");
 
     // 3. Hold-to-repeat is owned by one place and bounded - the old flood was 1,800 presses.
     String repeat = src("KeyRepeat.java");

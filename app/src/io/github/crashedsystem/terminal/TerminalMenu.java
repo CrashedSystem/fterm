@@ -29,9 +29,9 @@ import com.termux.view.TerminalView;
  */
 final class TerminalMenu {
 
-    private static final int BG = 0xff1f2126;
-    private static final int TEXT = 0xffe8eaee;
-    private static final int HAIRLINE = 0xff2c2f36;
+    private static final int BG = Theme.SHEET;
+    private static final int TEXT = Theme.TEXT;
+    private static final int HAIRLINE = Theme.HAIRLINE;
     private static final int ROW_H = 40;
     private static final int WIDTH = 208;
 
@@ -60,7 +60,7 @@ final class TerminalMenu {
         LinearLayout list = new LinearLayout(mActivity);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(0, dp(4), 0, dp(4));
-        list.setBackground(Chrome.plate(BG, 10));
+        list.setBackground(Chrome.plate(mActivity, BG, Theme.R_MD));
 
         addRow(list, dialog, io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0031), mActivity::copySelection);
         addRow(list, dialog, io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0032), mActivity::pasteClipboard);
@@ -100,7 +100,7 @@ final class TerminalMenu {
                         final Runnable action) {
         TextView row = new TextView(mActivity);
         row.setText(label);
-        row.setTextSize(13.5f);
+        row.setTextSize(Theme.T_BODY);
         row.setTextColor(TEXT);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(14), 0, dp(14), 0);

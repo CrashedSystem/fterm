@@ -126,7 +126,7 @@ final class SettingsSchemesPage extends SettingsPage {
         box.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0);
 
         final View chip = new View(activity);
-        chip.setBackground(Chrome.plate(current | 0xff000000, 4));
+        chip.setBackground(Chrome.plate(activity, current | 0xff000000, Theme.R_XS));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(40));
         clp.bottomMargin = ui.dp(10);
@@ -136,7 +136,7 @@ final class SettingsSchemesPage extends SettingsPage {
         final android.widget.EditText hex = new android.widget.EditText(activity);
         hex.setText(String.format("#%06X", current & 0xffffff));
         hex.setSingleLine(true);
-        hex.setTextSize(15);
+        hex.setTextSize(Theme.T_LARGE);
         hex.setTypeface(Typeface.MONOSPACE);
         hex.setTextColor(ui.TEXT);
         hex.setHintTextColor(ui.HINT);
@@ -146,14 +146,14 @@ final class SettingsSchemesPage extends SettingsPage {
         label.setText(slot < 16 ? (slot < 8 ? io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0294) : io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0295)) + (slot % 8 + 1) + io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0296)
                 : slot == 16 ? io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0297) : slot == 17 ? io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0298) : io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0299));
         label.setTextColor(ui.HINT);
-        label.setTextSize(11);
+        label.setTextSize(Theme.T_SUB);
         label.setPadding(0, ui.dp(6), 0, 0);
         box.addView(label);
 
         hex.addTextChangedListener(new android.text.TextWatcher() {
             public void afterTextChanged(android.text.Editable e) {
                 Integer c = SettingsUi.parseHex(e.toString());
-                if (c != null) chip.setBackground(Chrome.plate(c, 4));
+                if (c != null) chip.setBackground(Chrome.plate(activity, c, Theme.R_XS));
             }
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             public void onTextChanged(CharSequence s, int a, int b, int c) {}
@@ -188,7 +188,7 @@ final class SettingsSchemesPage extends SettingsPage {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
-        box.setBackground(Chrome.plate(Schemes.background(schemeIndex, slots), 6));
+        box.setBackground(Chrome.plate(activity, Schemes.background(schemeIndex, slots), Theme.R_SM));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = ui.dp(10);
@@ -214,7 +214,7 @@ final class SettingsSchemesPage extends SettingsPage {
 
             TextView line = new TextView(activity);
             line.setText(sb);
-            line.setTextSize(11);
+            line.setTextSize(Theme.T_SUB);
             line.setTypeface(Typeface.MONOSPACE);
             line.setIncludeFontPadding(false);
             line.setLineSpacing(ui.dp(1), 1f);
@@ -240,7 +240,7 @@ final class SettingsSchemesPage extends SettingsPage {
         TextView t = new TextView(activity);
         t.setText(name);
         t.setTextColor(ui.TEXT);
-        t.setTextSize(13);
+        t.setTextSize(Theme.T_BODY);
         UiFont.apply(t, false);
         t.setLayoutParams(new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -268,7 +268,7 @@ final class SettingsSchemesPage extends SettingsPage {
     private View swatch(int color) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
-        d.setCornerRadius(ui.dp(3));
+        d.setCornerRadius(ui.dp(Theme.R_XS));
         d.setStroke(Math.max(1, ui.dp(0.7f)), ui.CARD_HI);
         View v = new View(activity);
         v.setBackground(d);
@@ -299,8 +299,8 @@ final class SettingsSchemesPage extends SettingsPage {
 
         TextView t = new TextView(activity);
         t.setText(name);
-        t.setTextColor(active ? ui.TEXT : 0xffc8ccd4);
-        t.setTextSize(13.5f);
+        t.setTextColor(active ? ui.TEXT : ui.HINT);
+        t.setTextSize(Theme.T_BODY);
         t.setPadding(ui.dp(10), ui.dp(9), 0, ui.dp(9));
         UiFont.apply(t, active);
         t.setLayoutParams(new LinearLayout.LayoutParams(0,

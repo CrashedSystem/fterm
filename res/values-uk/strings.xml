@@ -407,7 +407,7 @@
     <string name="profile_unnamed">(без імені)</string>
     <string name="profile_edit_used_by_tabs">Змінити профіль, що використовується при відкритті вкладки</string>
     <string name="profile_default_shell">Оболонка за замовчуванням</string>
-    <string name="splash_connecting">Підключення до оболонки…</string>
+    <string name="splash_connecting">Пошук оболонок…</string>
     <string name="close_tab_message">Закрити цю вкладку? Оболонка завершиться.</string>
     <string name="close_tab_confirm">Закрити</string>
     <string name="about_status">" сесій · "</string>

@@ -195,6 +195,7 @@ final class SettingsSheet {
 
     private final Activity mActivity;
     private final Host mHost;
+    private final SettingsFrame mFrame = new SettingsFrame(this);
     private final SettingsUi mUi;
 
     /** Built the first time a font row is tapped; it also owns the import result. */
@@ -267,44 +268,65 @@ final class SettingsSheet {
         render();
     }
 
+    /** Back to the page list, which the sidebar does not need but the phone layout does. */
+    void openRoot() {
+        mPage = null;
+        render();
+    }
+
     void open(String page) {
         mPage = page;
         render();
     }
 
+    /** Whether the sheet is on screen at all. */
+    boolean isOpen() {
+        return mDialog != null && mDialog.isShowing();
+    }
+
+    /**
+     * Back: up one level, and only out of the sheet at the root. The sheet is two-level - the
+     * page list, and one page over it - so Back has to mean what it means everywhere else on
+     * Android. The dialog had no handling of its own, so Back reached the activity and
+     * finished it, closing the terminal behind the sheet.
+     */
+    boolean back() {
+        if (!isOpen()) return false;
+        if (mPage == null) return false;
+        mPage = null;
+        render();
+        return true;
+    }
+
+    /**
+     * Back as a layer: one level up, or out of the sheet at the root.
+     *
+     * <p>Always consumes, because a sheet that is on screen is what Back is looking at - even
+     * at the root, where the only remaining level is the sheet itself.
+     */
+    boolean backOrDismiss() {
+        if (!back()) dismiss();
+        return true;
+    }
+
+    /** Close the sheet entirely, for a caller that has already decided Back means that. */
+    void dismiss() {
+        if (mDialog != null) mDialog.dismiss();
+    }
+
     // ------------------------------------------------------------------ frame
 
     void render() {
-        LinearLayout root = new LinearLayout(mActivity);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(mUi.WINDOW);
-        root.setPadding(mUi.dp(14), mUi.dp(2), mUi.dp(14), 0);
-        root.addView(header());
-
-        ScrollView sv = new ScrollView(mActivity);
-        sv.setVerticalScrollBarEnabled(false);
-        sv.setClipToPadding(false);
-        sv.addView(body());
-        root.addView(sv, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
         if (mDialog == null) {
-            mDialog = new android.app.Dialog(mActivity);
+            // Back goes through the sheet, not straight to the platform's cancel: at a
+            // detail page it steps up one level, at the root it closes only the sheet.
+            mDialog = new android.app.Dialog(mActivity) {
+                @Override public void onBackPressed() { backOrDismiss(); }
+            };
             mDialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
             mDialog.setCanceledOnTouchOutside(true);
         }
-        // setContentView on a dismissed window paints nothing: the dialog has to be shown
-        // again on every render, which is what re-opening settings after closing it needs.
-        mDialog.setContentView(root);
-        if (!mDialog.isShowing()) {
-            mDialog.show();
-            android.view.Window w = mDialog.getWindow();
-            if (w != null) {
-                // The window's own background would draw the platform's card behind the
-                // surface; on OneUI that card is light and it showed as a white rim.
-                w.setBackgroundDrawable(Chrome.plate(mUi.WINDOW, 12));
-            }
-        }
+        mFrame.render(mDialog, page(), mPage, mHost);
         // Every render, not once: configChanges keeps the activity alive across a rotation, so
         // a portrait sheet would otherwise keep its height and cut its bottom edge off.
         DialogSize.sheet(mDialog, mActivity);
@@ -313,22 +335,11 @@ final class SettingsSheet {
     /** Re-fit the window after the screen changed size or orientation. */
     void relayout() { if (mDialog != null && mDialog.isShowing()) DialogSize.sheet(mDialog, mActivity); }
 
-    private View header() {
-        return SettingsHeader.build(mActivity, mUi, mPage,
-                this::show,
-                () -> {
-                    if (mDialog != null) mDialog.dismiss();
-                });
-    }
-
-
-
-    private View body() {
-        LinearLayout col = new LinearLayout(mActivity);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(0, mUi.dp(2), 0, mUi.dp(24));
-        page().build(col);
-        return col;
+    /** The activity's file-picker result, handed to whichever picker asked for it. */
+    void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        if (mFonts != null) mFonts.onFontImportResult(requestCode, resultCode, data);
+        if (mBackground != null) mBackground.onActivityResult(requestCode, resultCode, data);
+        if (mSchemeImport != null) mSchemeImport.onActivityResult(requestCode, resultCode, data);
     }
 
     /**
@@ -348,10 +359,4 @@ final class SettingsSheet {
         return new SettingsAboutPage(this);
     }
 
-    /** The activity's file-picker result, handed to whichever picker asked for it. */
-    void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
-        if (mFonts != null) mFonts.onFontImportResult(requestCode, resultCode, data);
-        if (mBackground != null) mBackground.onActivityResult(requestCode, resultCode, data);
-        if (mSchemeImport != null) mSchemeImport.onActivityResult(requestCode, resultCode, data);
-    }
 }

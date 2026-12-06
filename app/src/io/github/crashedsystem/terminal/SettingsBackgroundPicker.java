@@ -84,13 +84,13 @@ final class SettingsBackgroundPicker {
         TextView t = new TextView(mActivity);
         t.setText(title);
         t.setTextColor(mUi.TEXT);
-        t.setTextSize(14);
+        t.setTextSize(Theme.T_TITLE);
         UiFont.apply(t, false);
         text.addView(t);
         final TextView hint = new TextView(mActivity);
         hint.setText(sub + " · " + value + "%");
         hint.setTextColor(mUi.HINT);
-        hint.setTextSize(11);
+        hint.setTextSize(Theme.T_SUB);
         text.addView(hint);
         row.addView(text);
 

@@ -112,7 +112,7 @@ final class SettingsIconPicker {
             TextView label = new TextView(activity);
             label.setText(names.get(i));
             label.setTextColor(chosen ? ui.ACCENT : ui.HINT);
-            label.setTextSize(9.5f);
+            label.setTextSize(Theme.T_CAPTION - 1);
             // Two lines: a name like io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0198) is one word and cannot wrap, so a
             // single-line label truncates it to io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0200) and the name stops being a name.
             label.setSingleLine(false);
@@ -147,8 +147,8 @@ final class SettingsIconPicker {
         View v = new View(activity);
         GradientDrawable d = new GradientDrawable();
         d.setColor(0x00000000);
-        d.setStroke(Math.max(1, ui.dp(1)), bright ? ui.ACCENT : 0xff55595f);
-        d.setCornerRadius(ui.dp(4));
+        d.setStroke(Math.max(1, ui.dp(1)), bright ? ui.ACCENT : Theme.HAIRLINE);
+        d.setCornerRadius(ui.dp(Theme.R_SM));
         v.setBackground(d);
         v.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(16), ui.dp(20)));
         return v;

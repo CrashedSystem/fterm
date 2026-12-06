@@ -45,7 +45,7 @@ final class SettingsFontInstall {
         TextView loading = new TextView(picker.mActivity);
         loading.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0181));
         loading.setTextColor(picker.mUi.HINT);
-        loading.setTextSize(12);
+        loading.setTextSize(Theme.T_BODY_SMALL);
         status.addView(loading);
 
         final android.app.AlertDialog[] holder = new android.app.AlertDialog[1];
@@ -60,7 +60,7 @@ final class SettingsFontInstall {
         TextView deviceLabel = new TextView(picker.mActivity);
         deviceLabel.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0182));
         deviceLabel.setTextColor(picker.mUi.TEXT);
-        deviceLabel.setTextSize(13);
+        deviceLabel.setTextSize(Theme.T_BODY);
         deviceLabel.setPadding(picker.mUi.dp(10), 0, 0, 0);
         device.addView(deviceLabel);
         device.setOnClickListener(v -> {
@@ -80,7 +80,7 @@ final class SettingsFontInstall {
         TextView urlLabel = new TextView(picker.mActivity);
         urlLabel.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0183));
         urlLabel.setTextColor(picker.mUi.TEXT);
-        urlLabel.setTextSize(13);
+        urlLabel.setTextSize(Theme.T_BODY);
         urlLabel.setPadding(picker.mUi.dp(10), 0, 0, 0);
         url.addView(urlLabel);
         url.setOnClickListener(v -> {
@@ -131,7 +131,7 @@ final class SettingsFontInstall {
             TextView t = new TextView(picker.mActivity);
             t.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0185) + error);
             t.setTextColor(picker.mUi.HINT);
-            t.setTextSize(11);
+            t.setTextSize(Theme.T_SUB);
             status.addView(t);
             return;
         }
@@ -140,14 +140,14 @@ final class SettingsFontInstall {
             t.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0186)
                     + io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0187));
             t.setTextColor(picker.mUi.HINT);
-            t.setTextSize(11);
+            t.setTextSize(Theme.T_SUB);
             status.addView(t);
             return;
         }
         TextView head = new TextView(picker.mActivity);
         head.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0188) + fonts.size() + io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0189));
         head.setTextColor(picker.mUi.HINT);
-        head.setTextSize(11);
+        head.setTextSize(Theme.T_SUB);
         status.addView(head);
         for (com.termux.terminal.DaemonClient.RemoteFont f : fonts) {
             LinearLayout row = new LinearLayout(picker.mActivity);
@@ -160,7 +160,7 @@ final class SettingsFontInstall {
             TextView name = new TextView(picker.mActivity);
             name.setText(f.name());
             name.setTextColor(picker.mUi.TEXT);
-            name.setTextSize(12.5f);
+            name.setTextSize(Theme.T_BODY_SMALL);
             name.setSingleLine(true);
             name.setLayoutParams(new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -169,7 +169,7 @@ final class SettingsFontInstall {
             TextView size = new TextView(picker.mActivity);
             size.setText((f.size / 1024) + " KB");
             size.setTextColor(picker.mUi.HINT);
-            size.setTextSize(10.5f);
+            size.setTextSize(Theme.T_CAPTION);
             row.addView(size);
 
             row.setOnClickListener(v -> pullFromTermux(f));

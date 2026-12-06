@@ -31,12 +31,12 @@ final class SettingsProfilesPage extends SettingsPage {
             TextView t = new TextView(activity);
             t.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0210));
             t.setTextColor(ui.TEXT);
-            t.setTextSize(13);
+            t.setTextSize(Theme.T_BODY);
             empty.addView(t);
             TextView sub = new TextView(activity);
             sub.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0211));
             sub.setTextColor(ui.HINT);
-            sub.setTextSize(10.5f);
+            sub.setTextSize(Theme.T_CAPTION);
             sub.setPadding(0, ui.dp(3), 0, 0);
             empty.addView(sub);
             card.addView(empty);
@@ -137,7 +137,7 @@ final class SettingsProfilesPage extends SettingsPage {
         TextView name = new TextView(activity);
         name.setText(p.name.isEmpty() ? io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0228) : p.name);
         name.setTextColor(ui.TEXT);
-        name.setTextSize(13.5f);
+        name.setTextSize(Theme.T_BODY);
         UiFont.apply(name, false);
         text.addView(name);
         String sub = p.subtitle();
@@ -145,7 +145,7 @@ final class SettingsProfilesPage extends SettingsPage {
             TextView s = new TextView(activity);
             s.setText(sub);
             s.setTextColor(ui.HINT);
-            s.setTextSize(10.5f);
+            s.setTextSize(Theme.T_CAPTION);
             text.addView(s);
         }
         row.addView(text);
@@ -195,12 +195,12 @@ final class SettingsProfilesPage extends SettingsPage {
         TextView iconTitle = new TextView(activity);
         iconTitle.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0231));
         iconTitle.setTextColor(ui.TEXT);
-        iconTitle.setTextSize(13.5f);
+        iconTitle.setTextSize(Theme.T_BODY);
         UiFont.apply(iconTitle, false);
         iconText.addView(iconTitle);
         TextView iconValue = new TextView(activity);
         iconValue.setTextColor(ui.HINT);
-        iconValue.setTextSize(11);
+        iconValue.setTextSize(Theme.T_SUB);
         iconText.addView(iconValue);
         iconRow.addView(iconText);
         // A live preview of the mark beside its name, drawn by the same builder the tab uses.
@@ -237,7 +237,7 @@ final class SettingsProfilesPage extends SettingsPage {
         TextView note = new TextView(activity);
         note.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0237));
         note.setTextColor(ui.HINT);
-        note.setTextSize(10.5f);
+        note.setTextSize(Theme.T_CAPTION);
         note.setPadding(0, ui.dp(6), 0, 0);
         box.addView(note);
 

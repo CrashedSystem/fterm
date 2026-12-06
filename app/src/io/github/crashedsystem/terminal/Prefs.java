@@ -239,6 +239,17 @@ public final class Prefs {
         sp().edit().putString("tab_meta", v == null ? "" : v).apply();
     }
 
+    /**
+     * Which tab was on screen last time, by session id; 0 when there is no answer.
+     *
+     * <p>Restoring the tab set without restoring the selection puts the user in front of a
+     * shell they were not using - and the one they were using is the one holding their build.
+     * It is stored separately from {@link #tabMeta()} because the meta store is keyed by id and
+     * rewritten as a unit; the selection is one number that outlives any of those entries.
+     */
+    public int activeTab() { return sp().getInt("active_tab", 0); }
+    public void setActiveTab(int id) { sp().edit().putInt("active_tab", id <= 0 ? 0 : id).apply(); }
+
     /** WT's experimental.retroTerminalEffect: a glow and scanlines over the text. */
     public boolean retroEffect() { return sp().getBoolean("retro_effect", false); }
     public void setRetroEffect(boolean v) { sp().edit().putBoolean("retro_effect", v).apply(); }

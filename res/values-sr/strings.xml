@@ -407,7 +407,7 @@
     <string name="profile_unnamed">(bez imena)</string>
     <string name="profile_edit_used_by_tabs">Izmeni profil koji se koristi pri otvaranju kartice</string>
     <string name="profile_default_shell">Podrazumevana školjka</string>
-    <string name="splash_connecting">Povezivanje sa školjkom…</string>
+    <string name="splash_connecting">Тражење љуски…</string>
     <string name="close_tab_message">Zatvoriti ovu karticu? Školjka će se završiti.</string>
     <string name="close_tab_confirm">Zatvori</string>
     <string name="about_status">" sesija · "</string>

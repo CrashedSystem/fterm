@@ -408,7 +408,7 @@
     <string name="profile_unnamed">(senza nome)</string>
     <string name="profile_edit_used_by_tabs">Modifica il profilo usato aprendo una scheda</string>
     <string name="profile_default_shell">Shell predefinita</string>
-    <string name="splash_connecting">Connessione alla shell…</string>
+    <string name="splash_connecting">Ricerca delle shell…</string>
     <string name="close_tab_message">Chiudere questa scheda? La shell terminerà.</string>
     <string name="close_tab_confirm">Chiudi</string>
     <string name="about_status">" sessioni · "</string>

@@ -177,8 +177,8 @@ final class DaemonBoot {
         int px = dp(24);
         TextView splash = new TextView(mActivity);
         splash.setText(text);
-        splash.setTextColor(0xffcfcfcf);
-        splash.setTextSize(13);
+        splash.setTextColor(Theme.TEXT_DIM);
+        splash.setTextSize(Theme.T_BODY);
         UiFont.apply(splash, false);
         splash.setPadding(px, px, px, px);
         splash.setGravity(Gravity.CENTER);

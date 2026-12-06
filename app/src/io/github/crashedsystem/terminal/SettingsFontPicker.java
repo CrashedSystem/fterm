@@ -69,7 +69,7 @@ final class SettingsFontPicker {
         TextView installLabel = new TextView(mActivity);
         installLabel.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0173));
         installLabel.setTextColor(mUi.ACCENT);
-        installLabel.setTextSize(12.5f);
+        installLabel.setTextSize(Theme.T_BODY_SMALL);
         installLabel.setPadding(mUi.dp(10), 0, 0, 0);
         install.addView(installLabel);
         install.setOnClickListener(v -> {
@@ -90,7 +90,7 @@ final class SettingsFontPicker {
 
             TextView sample = new TextView(mActivity);
             sample.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0174));
-            sample.setTextSize(15);
+            sample.setTextSize(Theme.T_LARGE);
             sample.setTextColor(mUi.TEXT);
             sample.setTypeface(faceFor(f));
             sample.setSingleLine(true);
@@ -100,7 +100,7 @@ final class SettingsFontPicker {
 
             TextView name = new TextView(mActivity);
             name.setText(f.label);
-            name.setTextSize(11);
+            name.setTextSize(Theme.T_SUB);
             name.setTextColor(f.id.equals(current) ? mUi.ACCENT : mUi.HINT);
             name.setPadding(0, 0, mUi.dp(10), 0);
             row.addView(name);
@@ -215,7 +215,7 @@ final class SettingsFontPicker {
             // The first row is the bundled face, which answers syllables but not jamo; the
             // sample spells that difference out instead of leaving it to the label.
             sample.setText(script.sample.apply(i == 0));
-            sample.setTextSize(15);
+            sample.setTextSize(Theme.T_LARGE);
             sample.setTextColor(mUi.TEXT);
             script.face.accept(sample, f);
             sample.setSingleLine(true);
@@ -225,7 +225,7 @@ final class SettingsFontPicker {
 
             TextView name = new TextView(mActivity);
             name.setText(script.label.apply(f));
-            name.setTextSize(11);
+            name.setTextSize(Theme.T_SUB);
             name.setTextColor(f.id.equals(current) ? mUi.ACCENT : mUi.HINT);
             name.setPadding(0, 0, mUi.dp(10), 0);
             row.addView(name);
