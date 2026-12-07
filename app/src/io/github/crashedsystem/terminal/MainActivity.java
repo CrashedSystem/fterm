@@ -49,6 +49,8 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
 
     Prefs mPrefs;
     private LinearLayout mRoot;
+    /** The backdrop the whole column sits on; null before the layout is built. */
+    MicaBackdrop mMica;
     private LinearLayout mTopBar;
     private LinearLayout mTabStrip;
     private HorizontalScrollView mTabScroll;
@@ -192,7 +194,12 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mRoot.addView(mFind.view());
         mRoot.addView(mTermFrame);
         mRoot.addView(mKeyBar.view());
-        setContentView(mRoot);
+        // The material goes under everything, including the bars: MicaBackdrop paints its own
+        // base colour, so the root's flat #1e1e1e would cover it if it were left in place.
+        mRoot.setBackground(null);
+        mMica = MicaBackdrop.wrap(this, mRoot);
+        mMica.apply(Schemes.isOled(mScheme, mCustom));
+        setContentView(mMica);
         EdgeToEdge.applyInsets(mRoot, mTopBar, mKeyBar.view(), mTermFrame, 38, 88);
 
         mChrome = new Chrome(this, new Chrome.Commands() {
@@ -615,6 +622,14 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mLoadedFaces = want;
     }
 
+
+    /** Repaint the window's own surfaces for a scheme, without touching the stored preference. */
+    private void repaintChrome(int scheme, int[] slots) {
+        if (mMica != null) mMica.apply(Schemes.isOled(scheme, slots));
+        if (mTopBar != null) mTopBar.setBackground(MicaBackdrop.commanding(Schemes.isOled(scheme, slots)));
+        if (mKeyBar != null) mKeyBar.applyTheme(Schemes.isOled(scheme, slots));
+    }
+
     /** dp -> px for a size given in dp. */
     private int fontPx(int dp) {
         return Math.max(8, Math.round(dp * getResources().getDisplayMetrics().density));
@@ -845,6 +860,9 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         }
         // The picture is a user setting, not part of a scheme; re-bind it after a palette change.
         if (mBackdrop != null) mBackdrop.attach();
+        // The chrome follows the same scheme the pane does; without this a profile with its
+        // own palette painted the terminal and left the window on the app's colours.
+        repaintChrome(schemeIndex, custom);
         mTermView.invalidate();
     }
 
