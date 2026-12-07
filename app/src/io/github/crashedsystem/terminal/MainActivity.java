@@ -333,7 +333,18 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         requestToken(tab);
     }
 
-    private void newTab(boolean showKeyboard) { newTab(null, showKeyboard); }
+    /**
+     * The "+" button: the profile the user chose for it, or the built-in default.
+     *
+     * <p>Resolving the name here rather than storing a Profile means a profile that was
+     * deleted falls back to the default instead of breaking "+", and renaming one keeps
+     * working because the name is what was stored.
+     */
+    private void newTab(boolean showKeyboard) {
+        Profiles.Profile chosen = Profiles.byName(
+                Profiles.decode(mPrefs.profiles()), mPrefs.defaultProfile());
+        newTab(chosen, showKeyboard);
+    }
 
     /**
      * Open a tab from a profile.
@@ -724,7 +735,12 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mZoomDp = Math.max(FontZoom.MIN_DP, Math.min(FontZoom.MAX_DP, dp));
         mFontDp = FontZoom.dp(mZoomDp);
         mPrefs.setFontSizeDp(mFontDp);
-        if (mTermView.getCurrentSession() != null) mTermView.setTextSize(fontPx());
+        // A pinch is a change to the app's size, so a tab that follows the app follows it.
+        // The tab is asked rather than mFontDp used directly: a profile with its own size
+        // keeps it, which is what "this profile does not follow the app" means.
+        if (mTermView.getCurrentSession() != null) {
+            mTermView.setTextSize(fontPx(TabLook.fontSizeDp(mActive, mPrefs)));
+        }
     }
 
     /** Switch the Latin face; loadFonts() recomputes the cell width the face implies. */
@@ -1004,7 +1020,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         // multiplied out to px once, in buildUi.
         if (config.densityDpi != mDensityDpi) {
             mDensityDpi = config.densityDpi;
-            mTermView.setTextSize(fontPx());
+            mTermView.setTextSize(fontPx(TabLook.fontSizeDp(mActive, mPrefs)));
             loadFonts();
         }
         // The insets listener re-derives both bar heights from their dp bases on every pass,
