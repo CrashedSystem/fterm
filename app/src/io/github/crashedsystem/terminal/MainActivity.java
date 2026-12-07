@@ -156,11 +156,6 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mTabStrip = bar.strip;
         mTabScroll = bar.scroll;
 
-        // Terminal
-        mTermFrame = new FrameLayout(this);
-        mTermFrame.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
         mTermView = new TerminalView(this, null);
         mTermView.setTerminalViewClient(this);
         // The stock app sets these from XML (activity_termux.xml). Built in code there is no
@@ -170,7 +165,13 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mTermView.setFocusableInTouchMode(true);
         mTermView.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        mTermFrame.addView(mTermView);
+        // The terminal sits on a card, not straight on the window: the material shows in the
+        // gap and the card's own edge is what the theme paints. The holder is the weighted
+        // child and the card is inside it - the inset pass and the boot splash both operate
+        // on "the view holding the terminal", and giving them the holder would let the splash
+        // remove the card and the shell with it.
+        FrameLayout pane = Pane.attach(this, mTermView);
+        mTermFrame = Pane.card(pane);
         // Right-click on a tablet or in DeX: the view hands the event over, the menu is ours.
         TerminalMenu.attach(this, mTermView);
 
@@ -192,15 +193,17 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mRoot.addView(mTopBar);
         mFind = new FindBar(this, mTermView);
         mRoot.addView(mFind.view());
-        mRoot.addView(mTermFrame);
-        mRoot.addView(mKeyBar.view());
+        mRoot.addView(pane, pane.getLayoutParams());
+        mRoot.addView(mKeyBar.view(), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(KeyBar.HEIGHT_DP)));
         // The material goes under everything, including the bars: MicaBackdrop paints its own
         // base colour, so the root's flat #1e1e1e would cover it if it were left in place.
         mRoot.setBackground(null);
         mMica = MicaBackdrop.wrap(this, mRoot);
         mMica.apply(Schemes.isOled(mScheme, mCustom));
         setContentView(mMica);
-        EdgeToEdge.applyInsets(mRoot, mTopBar, mKeyBar.view(), mTermFrame, 38, 88);
+        EdgeToEdge.applyInsets(mRoot, mTopBar, mKeyBar.view(), mTermFrame,
+                TabBar.HEIGHT_DP, KeyBar.HEIGHT_DP);
 
         mChrome = new Chrome(this, new Chrome.Commands() {
             @Override public void newTab() { MainActivity.this.newTab(true); }
