@@ -449,4 +449,7 @@ Open the settings below, allow it, and come back to this app.</string>
     <string name="i18n_0426">Enter a name.</string>
     <string name="i18n_0427">On</string>
     <string name="i18n_0428">Off</string>
+
+    <string name="i18n_0386">Window, tabs and keys</string>
+    <string name="i18n_0400">Major colour</string>
 </resources>
