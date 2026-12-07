@@ -122,7 +122,16 @@ final class Dialog {
             t.setPadding(dp(activity, 2), 0, dp(activity, 2), dp(activity, Theme.S4));
             column.addView(t);
         }
-        column.addView(content, new LinearLayout.LayoutParams(
+        // The content scrolls when it is taller than the window.
+        //
+        // Every caller used to be responsible for its own ScrollView, and one of them - the
+        // profile editor, with its ten appearance rows - forgot. The result was a dialog whose
+        // bottom half could not be reached: the buttons were off screen and the fields below
+        // the fold were unreachable. Putting the scroll here means it cannot be forgotten
+        // again, and a content view that is already a ScrollView is left alone.
+        View body = content instanceof android.widget.ScrollView
+                ? content : scrollable(activity, content);
+        column.addView(body, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         android.app.Dialog dialog = new android.app.Dialog(activity);
@@ -140,6 +149,9 @@ final class Dialog {
         // rounded plate underneath it. Clipping the shell to the plate is what makes the
         // corners round and lets the grain reach the edge instead of stopping at a rectangle.
         final float radius = Theme.dp(activity, Theme.R_LG);
+        // The column fills the shell. MicaBackdrop.wrap already asks for MATCH_PARENT, but the
+        // shell itself is only as tall as the window - which is now bounded - so the weighted
+        // body below gets a real height to divide instead of zero.
         MicaBackdrop shell = MicaBackdrop.wrap(activity, column);
         shell.setClipToOutline(true);
         shell.setOutlineProvider(new android.view.ViewOutlineProvider() {
@@ -153,16 +165,28 @@ final class Dialog {
         android.view.Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
-            // Centred, and never wider than the screen: a dialog that runs past the display
-            // edge is clipped on both sides and its text has nowhere to wrap to.
+            // Centred, and never wider than the screen.
             int screen = activity.getResources().getDisplayMetrics().widthPixels;
-            w.setLayout(Math.min(screen - dp(activity, 2 * Theme.S4), dp(activity, 560)),
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            int width = Math.min(screen - dp(activity, 2 * Theme.S4), dp(activity, 560));
             android.view.WindowManager.LayoutParams lp = w.getAttributes();
             lp.gravity = Gravity.CENTER;
             lp.dimAmount = 0.45f;
             w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             w.setAttributes(lp);
+
+            // A bounded height, stated here and not left to the content.
+            //
+            // WRAP_CONTENT gives the content an unbounded height, and a weighted child
+            // ({@code height = 0, weight = 1}) needs a bound to divide: with none, the weight
+            // resolves to zero and the content gets no space at all - which is why the sheet
+            // scrolled nowhere. Measuring first and setting the smaller of "what the content
+            // wants" and "most of the screen" gives short dialogs their natural size and long
+            // ones a scrollable cap.
+            shell.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            int wanted = shell.getMeasuredHeight();
+            int max = (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.88f);
+            w.setLayout(width, Math.min(wanted, max));
         }
         return dialog;
     }
@@ -280,6 +304,16 @@ final class Dialog {
         android.view.WindowManager.LayoutParams lp = w.getAttributes();
         lp.gravity = Gravity.CENTER;
         w.setAttributes(lp);
+    }
+
+    /** Wrap a view in a scroll view with no visible scrollbar. */
+    private static View scrollable(Activity activity, View content) {
+        android.widget.ScrollView sv = new android.widget.ScrollView(activity);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.setClipToPadding(false);
+        sv.addView(content, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return sv;
     }
 
     /** A flat rounded plate, translucent so the Mica behind it shows through. */

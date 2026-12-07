@@ -479,48 +479,61 @@ final class SettingsProfilesPage extends SettingsPage {
         note.setPadding(0, ui.dp(6), 0, 0);
         box.addView(note);
 
-        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(activity)
-                .setTitle(isNew ? io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0212) : io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0238))
-                .setView(box)
-                .setPositiveButton(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0057), (d, w) -> {
-                    Profiles.Profile p = new Profiles.Profile(
-                            name.getText().toString().trim(),
-                            dir.getText().toString().trim(),
-                            shell.getText().toString().trim(),
-                            command.getText().toString().trim(),
-                            icon[0], look[0]);
-                    // The look: eight ints and three face ids, written from the same holders
-                    // the rows edit. A new profile starts with the sentinels (follow the app),
-                    // which is what an "unset" looks like on disk.
-                    p.fontSizeDp = look[1];
-                    p.majorColor = look[2];
-                    p.cursorStyle = look[3];
-                    p.cursorColor = look[4];
-                    p.cursorBlink = look[5];
-                    p.cursorBlinkMs = look[6];
-                    p.retro = look[7];
-                    p.fontFamily = faces[0];
-                    p.hangulFamily = faces[1];
-                    p.cjkFamily = faces[2];
-                    java.util.List<Profiles.Profile> list = host.profiles();
-                    if (isNew || index >= list.size()) {
-                        list.add(p);
-                    } else {
-                        // Editing in place keeps the menu order the user built.
-                        list.set(index, p);
-                    }
-                    host.onProfiles(list);
-                    render();
-                })
-                .setNegativeButton(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0058), null);
+        // The app's dialog, not the platform's: this editor is the longest form in the app -
+        // ten appearance rows plus five fields - and an AlertDialog's view area does not
+        // scroll on its own, so its buttons sat below the bottom of the screen and the fields
+        // past the fold could not be reached. Dialog.sheet owns the scroll and the height cap.
+        final android.app.Dialog dialog = Dialog.sheet(activity,
+                isNew ? AppStrings.s(R.string.i18n_0212) : AppStrings.s(R.string.i18n_0238),
+                box, true);
+
+        LinearLayout buttons = new LinearLayout(activity);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.END);
+        box.addView(buttons);
+
         if (!isNew) {
-            b.setNeutralButton(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0239), (d, w) -> {
+            buttons.addView(ui.button(AppStrings.s(R.string.i18n_0239), false, () -> {
+                dialog.dismiss();
                 java.util.List<Profiles.Profile> list = host.profiles();
                 if (index < list.size()) list.remove(index);
                 host.onProfiles(list);
                 render();
-            });
+            }));
         }
-        b.show();
+        buttons.addView(ui.button(AppStrings.s(R.string.i18n_0058), false, dialog::dismiss));
+        buttons.addView(ui.button(AppStrings.s(R.string.i18n_0057), true, () -> {
+            dialog.dismiss();
+            Profiles.Profile p = new Profiles.Profile(
+                    name.getText().toString().trim(),
+                    dir.getText().toString().trim(),
+                    shell.getText().toString().trim(),
+                    command.getText().toString().trim(),
+                    icon[0], look[0]);
+            // The look: eight ints and three face ids, written from the same holders the rows
+            // edit. A new profile starts with the sentinels (follow the app).
+            p.fontSizeDp = look[1];
+            p.majorColor = look[2];
+            p.cursorStyle = look[3];
+            p.cursorColor = look[4];
+            p.cursorBlink = look[5];
+            p.cursorBlinkMs = look[6];
+            p.retro = look[7];
+            p.fontFamily = faces[0];
+            p.hangulFamily = faces[1];
+            p.cjkFamily = faces[2];
+            java.util.List<Profiles.Profile> list = host.profiles();
+            if (isNew || index >= list.size()) {
+                list.add(p);
+            } else {
+                // Editing in place keeps the menu order the user built.
+                list.set(index, p);
+            }
+            host.onProfiles(list);
+            render();
+        }));
+
+        dialog.show();
+        Dialog.fitHeight(activity, dialog, 0.88f);
     }
 }
