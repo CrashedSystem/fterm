@@ -154,6 +154,8 @@
     <string name="i18n_0428">Искључено</string>
     <string name="i18n_0429">Укључено</string>
     <string name="i18n_0430">Искључено</string>
+    <string name="i18n_0431">Доступно је ажурирање демона</string>
+    <string name="i18n_0432">Апликација може да разликује стварно инсталиране љуске, али демон то не саопштава. Уобичајено коришћење није угрожено. Извршите инсталациону наредбу једном да бисте omogućili detekciju.</string>
     <string name="i18n_0129">Pregled i paleta od 16 boja</string>
     <string name="i18n_0130">Prikaži traku tastera</string>
     <string name="i18n_0131">Dvoredna traka na dnu</string>

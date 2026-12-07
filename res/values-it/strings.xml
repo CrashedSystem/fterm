@@ -154,6 +154,8 @@
     <string name="i18n_0428">Disattivo</string>
     <string name="i18n_0429">Attivo</string>
     <string name="i18n_0430">Disattivo</string>
+    <string name="i18n_0431">Aggiornamento del demone disponibile</string>
+    <string name="i18n_0432">Questa app può distinguere le shell realmente installate, ma il demone in esecuzione non glielo dice. L\'uso normale non è compromesso. Esegui una volta il comando di installazione per attivare il rilevamento.</string>
     <string name="i18n_0129">Anteprima e palette a 16 colori</string>
     <string name="i18n_0130">Mostra barra dei tasti</string>
     <string name="i18n_0131">La barra a due righe in basso</string>

@@ -154,6 +154,8 @@
     <string name="i18n_0428">꺼짐</string>
     <string name="i18n_0429">켜짐</string>
     <string name="i18n_0430">꺼짐</string>
+    <string name="i18n_0431">데몬 업데이트가 있습니다</string>
+    <string name="i18n_0432">이 앱은 기기에 설치된 셸을 구분할 수 있지만, 지금 실행 중인 데몬이 그 정보를 주지 않습니다. 일반 사용에는 지장이 없습니다. 설치 명령을 한 번 실행하면 셸 목록이 정확해집니다.</string>
     <string name="i18n_0129">미리보기와 16색 팔레트</string>
     <string name="i18n_0130">키 바 표시</string>
     <string name="i18n_0131">화면 아래 두 줄짜리 키 바</string>

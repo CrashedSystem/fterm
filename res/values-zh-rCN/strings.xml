@@ -154,6 +154,8 @@
     <string name="i18n_0428">关</string>
     <string name="i18n_0429">开</string>
     <string name="i18n_0430">关</string>
+    <string name="i18n_0431">有可用的守护进程更新</string>
+    <string name="i18n_0432">此应用可以区分设备上实际安装的 Shell，但正在运行的守护进程无法提供该信息。正常使用不受影响。运行一次安装命令即可启用 Shell 检测。</string>
     <string name="i18n_0129">预览与 16 色调色板</string>
     <string name="i18n_0130">显示按键栏</string>
     <string name="i18n_0131">底部的两行按键栏</string>

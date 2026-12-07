@@ -82,6 +82,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     /** The app's scheme, used by tabs whose profile does not name its own. */
     int mScheme;
 
+
     /** Every saved custom scheme, in list order; the source of the scheme index range. */
     CustomSchemes mCustoms;
     /** The active scheme's 19 editable slots, kept in step with Prefs and mCustoms. */
@@ -297,10 +298,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         }, "fterm-start").start();
     }
 
-    /**
-     * Ask {@link DaemonBoot} for the daemon and act on how it ends: a token opens a tab, and
-     * every other ending is a dialog naming the screen that fixes it.
-     */
+    /** Ask DaemonBoot for the daemon; each ending is a dialog naming the screen that fixes it. */
     private void beginProvisioning() {
         mBoot.start(new DaemonBoot.Host() {
             @Override public void ready(String token) {
@@ -580,7 +578,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mActive = tab;
         // The notification names the shell on screen, so it follows the selection.
         SessionStatus.refresh(this, mTabs, mActive, mPrefs);
-        Shells.probeOnce(mPrefs);
+        DaemonNotice.checkShells(this, mPrefs, mUi);
         // Remembered on the selection itself, so a process the system kills while the app is
         // in the background still comes back to the right shell.
         mPrefs.setActiveTab(tab.id);

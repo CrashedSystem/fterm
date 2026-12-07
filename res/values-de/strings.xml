@@ -154,6 +154,8 @@
     <string name="i18n_0428">Aus</string>
     <string name="i18n_0429">An</string>
     <string name="i18n_0430">Aus</string>
+    <string name="i18n_0431">Daemon-Aktualisierung verfügbar</string>
+    <string name="i18n_0432">Diese App kann die tatsächlich installierten Shells erkennen, der laufende Daemon teilt sie ihr aber nicht mit. Die normale Nutzung ist nicht betroffen. Einmal den Installationsbefehl ausführen, um die Shell-Erkennung zu aktivieren.</string>
     <string name="i18n_0129">Vorschau und 16-Farben-Palette</string>
     <string name="i18n_0130">Tastenleiste zeigen</string>
     <string name="i18n_0131">Die zweizeilige Tastenleiste unten</string>

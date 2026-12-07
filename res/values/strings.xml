@@ -154,6 +154,8 @@
     <string name="i18n_0428">Off</string>
     <string name="i18n_0429">On</string>
     <string name="i18n_0430">Off</string>
+    <string name="i18n_0431">Daemon update available</string>
+    <string name="i18n_0432">This app can list the shells your device actually has, but the running daemon cannot tell it. Normal use is unaffected. Run the install command once to enable shell detection.</string>
     <string name="i18n_0129">Preview and 16-color palette</string>
     <string name="i18n_0130">Show key bar</string>
     <string name="i18n_0131">The two-row key bar at the bottom</string>

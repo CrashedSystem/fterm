@@ -154,6 +154,8 @@
     <string name="i18n_0428">Désactivé</string>
     <string name="i18n_0429">Activé</string>
     <string name="i18n_0430">Désactivé</string>
+    <string name="i18n_0431">Mise à jour du démon disponible</string>
+    <string name="i18n_0432">Cette application peut distinguer les shells réellement installés, mais le démon en cours ne le lui indique pas. L\'usage normal n\'est pas affecté. Exécutez la commande d\'installation une fois pour activer la détection.</string>
     <string name="i18n_0129">Aperçu et palette de 16 couleurs</string>
     <string name="i18n_0130">Afficher la barre de touches</string>
     <string name="i18n_0131">La barre de deux rangées en bas</string>

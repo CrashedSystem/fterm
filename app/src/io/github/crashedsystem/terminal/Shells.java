@@ -83,13 +83,31 @@ final class Shells {
      * not on a timer.
      */
     static void probeOnce(final Prefs prefs) {
+        probeOnce(prefs, null);
+    }
+
+    /** As above, calling {@code onOldDaemon} when the probe shows a daemon that needs updating. */
+    static void probeOnce(final Prefs prefs, final Runnable onOldDaemon) {
         if (prefs == null || sProbing || !known(prefs).isEmpty()) return;
         if (prefs.token().isEmpty()) return;
         sProbing = true;
         ShellProbe.run(new ShellProbe.Target(prefs.host(), prefs.port(), prefs.token()),
                 emptyResult(), usable -> {
-                    remember(prefs, usable);
                     sProbing = false;
+                    if (usable.size() == CANDIDATES.length) {
+                        // Every candidate "worked". No device has all ten installed, so the
+                        // daemon is the old one: it silently substitutes its default shell
+                        // for a name it cannot run, so every probe succeeds.
+                        //
+                        // The app cannot ask which version it is talking to - S_HELLO_OK
+                        // carries one byte, the protocol version, and that did not change.
+                        // This is the only signal available, and it is unambiguous.
+                        prefs.setDaemonNeedsUpdate(true);
+                        if (onOldDaemon != null) onOldDaemon.run();
+                        return;
+                    }
+                    prefs.setDaemonNeedsUpdate(false);
+                    remember(prefs, usable);
                 });
     }
 

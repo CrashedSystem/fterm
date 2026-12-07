@@ -154,6 +154,8 @@
     <string name="i18n_0428">Desactivado</string>
     <string name="i18n_0429">Activado</string>
     <string name="i18n_0430">Desactivado</string>
+    <string name="i18n_0431">Actualización del demonio disponible</string>
+    <string name="i18n_0432">Esta aplicación puede distinguir los shells realmente instalados, pero el demonio en ejecución no se lo indica. El uso normal no se ve afectado. Ejecuta el comando de instalación una vez para activar la detección.</string>
     <string name="i18n_0129">Vista previa y paleta de 16 colores</string>
     <string name="i18n_0130">Mostrar barra de teclas</string>
     <string name="i18n_0131">La barra de dos filas en la parte inferior</string>

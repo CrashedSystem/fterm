@@ -58,6 +58,19 @@ public final class Prefs {
      * {@link Shells} for why it cannot be answered from the filesystem.
      */
     public String knownShells() { return sp().getString("known_shells", ""); }
+
+    /**
+     * The daemon answered every shell probe with success, which no device can mean.
+     *
+     * <p>Not a version check - the protocol has no way to ask. It is the observable
+     * consequence: an old daemon substitutes its default for a shell it cannot run, so all ten
+     * candidates "work". The flag drives one notice, and clears itself the next time a probe
+     * looks sane.
+     */
+    public boolean daemonNeedsUpdate() { return sp().getBoolean("daemon_needs_update", false); }
+    public void setDaemonNeedsUpdate(boolean v) {
+        sp().edit().putBoolean("daemon_needs_update", v).apply();
+    }
     public void setKnownShells(String v) {
         sp().edit().putString("known_shells", v == null ? "" : v).apply();
     }

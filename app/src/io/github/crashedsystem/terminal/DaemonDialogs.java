@@ -101,6 +101,29 @@ final class DaemonDialogs {
     }
 
     /**
+     * The daemon is older than this app: it answers every shell probe with success.
+     *
+     * <p>A notice, not an error. Nothing is broken for normal use - the shell runs, the
+     * terminal works - and telling a user their app is broken when it is not is worse than
+     * the missing feature. What is missing is only the shell picker's detection: on an old
+     * daemon it lists every candidate, including ones that are not installed.
+     *
+     * <p>The action is the same one the installer takes: copy the command and open Termux. It
+     * is offered, not required, and the dialog can be dismissed without doing anything.
+     */
+    static void daemonOld(Activity a) {
+        new AlertDialog.Builder(a)
+                .setTitle(AppStrings.s(R.string.i18n_0431))
+                .setMessage(AppStrings.s(R.string.i18n_0432))
+                .setPositiveButton(AppStrings.s(R.string.i18n_0402), (d, w) -> {
+                    copy(a, DaemonLauncher.SETUP_COMMAND);
+                    if (!openTermux(a)) toast(a, AppStrings.s(R.string.i18n_0403));
+                })
+                .setNegativeButton(AppStrings.s(R.string.i18n_0029), null)
+                .show();
+    }
+
+    /**
      * The request file could not be written, so the keeper cannot have heard anything.
      *
      * <p>Distinct from {@link #keeperMissing}: the keeper may be running perfectly well; what

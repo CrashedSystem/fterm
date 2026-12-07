@@ -154,6 +154,8 @@
     <string name="i18n_0428">Desligado</string>
     <string name="i18n_0429">Ligado</string>
     <string name="i18n_0430">Desligado</string>
+    <string name="i18n_0431">Atualização do daemon disponível</string>
+    <string name="i18n_0432">Este app consegue distinguir os shells realmente instalados, mas o daemon em execução não informa isso. O uso normal não é afetado. Execute o comando de instalação uma vez para ativar a detecção.</string>
     <string name="i18n_0129">Prévia e paleta de 16 cores</string>
     <string name="i18n_0130">Mostrar barra de teclas</string>
     <string name="i18n_0131">A barra de duas linhas na parte inferior</string>

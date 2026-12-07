@@ -154,6 +154,8 @@
     <string name="i18n_0428">オフ</string>
     <string name="i18n_0429">オン</string>
     <string name="i18n_0430">オフ</string>
+    <string name="i18n_0431">デーモンの更新があります</string>
+    <string name="i18n_0432">このアプリは端末に実際にあるシェルを判別できますが、実行中のデーモンはそれを伝えられません。通常の使用に支障はありません。インストールコマンドを一度実行するとシェル検出が有効になります。</string>
     <string name="i18n_0129">プレビューと16色パレット</string>
     <string name="i18n_0130">キーバーを表示</string>
     <string name="i18n_0131">画面下の2段キーバー</string>

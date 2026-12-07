@@ -154,6 +154,8 @@
     <string name="i18n_0428">關</string>
     <string name="i18n_0429">開</string>
     <string name="i18n_0430">關</string>
+    <string name="i18n_0431">有可用的守護程式更新</string>
+    <string name="i18n_0432">此應用程式可以區分裝置上實際安裝的 Shell，但執行中的守護程式無法提供該資訊。一般使用不受影響。執行一次安裝指令即可啟用 Shell 偵測。</string>
     <string name="i18n_0129">預覽與 16 色調色盤</string>
     <string name="i18n_0130">顯示按鍵列</string>
     <string name="i18n_0131">底部的兩列按鍵列</string>
