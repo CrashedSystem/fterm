@@ -563,10 +563,41 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     /** Put a tab's session on the terminal surface, replacing a "connecting…" splash. */
     private void attach(Tab tab) {
         mBoot.restore();
+        // Everything that rebuilds the renderer happens before attachSession().
+        //
+        // loadFonts() and setTextSize() each replace the renderer, and the view tears down and
+        // re-establishes its input connection when that happens. Doing either between
+        // attachSession() and the first keystroke dropped a composing Hangul syllable and the
+        // space that commits it - the IME's own state was attached to a connection that no
+        // longer existed. Before the session is attached there is no connection to lose.
+        loadFontsIfChanged(tab);
+        mTermView.setTextSize(fontPx(TabLook.fontSizeDp(tab, mPrefs)));
         mTermView.attachSession(tab.session);
-        mTermView.setTextSize(fontPx());
-        applySchemeTo(tab.session);
+        applySchemeTo(tab, tab.session);
         mTermView.requestFocus();
+    }
+
+    /**
+     * The face ids the loaded stack was built from, or null before the first load.
+     *
+     * <p>A Typeface cannot be asked which asset it came from, so the only way to know whether
+     * the stack in memory matches what a tab wants is to remember what produced it.
+     */
+    private String mLoadedFaces;
+
+    /** Reload the faces only when this tab wants a different set; see {@link #attach}. */
+    private void loadFontsIfChanged(Tab tab) {
+        String want = TabLook.fontFamily(tab, mPrefs) + '\u001f'
+                + TabLook.hangulFamily(tab, mPrefs) + '\u001f'
+                + TabLook.cjkFamily(tab, mPrefs);
+        if (want.equals(mLoadedFaces)) return;
+        loadFonts(tab);
+        mLoadedFaces = want;
+    }
+
+    /** dp -> px for a size given in dp. */
+    private int fontPx(int dp) {
+        return Math.max(8, Math.round(dp * getResources().getDisplayMetrics().density));
     }
 
     private void activate(Tab tab) {
@@ -579,7 +610,12 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
             mUi.post(() -> mTabScroll.smoothScrollTo(
                     Math.max(0, tab.plate.getLeft() - dp(8)), 0));
         }
-        if (tab.session != null) attach(tab);
+        if (tab.session != null) {
+            attach(tab);
+            // The cursor follows the tab: a profile can change its shape and whether it
+            // blinks, and both are read through TabLook by the client the emulator asks.
+            applyCursor();
+        }
     }
 
     private void confirmClose(Tab tab) {
@@ -635,7 +671,18 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
      * the adjustment is recomputed from the measured cell so it stays correct at any size.
      */
     private void loadFonts() {
-        int px = fontPx();
+        loadFonts(mActive);
+    }
+
+    /**
+     * Load the face stack a tab wants.
+     *
+     * <p>The tab is nullable so the launch path - which runs before any tab exists - can ask
+     * for the app's own faces. The cell measurement uses the tab's size, because the faces
+     * are measured against the size they will be drawn at.
+     */
+    private void loadFonts(Tab tab) {
+        int px = fontPx(TabLook.fontSizeDp(tab, mPrefs));
         float cell = mTermView.getFontWidth();
         if (cell <= 0f) {
             // Not laid out yet: measure the Latin face at the requested size directly.
@@ -644,8 +691,8 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
             probe.setTextSize(px);
             cell = probe.measureText("M");
         }
-        mFonts = Fonts.load(this, cell, px, mPrefs.fontFamily(), mPrefs.hangulFamily(),
-                mPrefs.cjkFamily());
+        mFonts = Fonts.load(this, cell, px, TabLook.fontFamily(tab, mPrefs),
+                TabLook.hangulFamily(tab, mPrefs), TabLook.cjkFamily(tab, mPrefs));
         mTermView.setFaceSelector(new TerminalRenderer.FaceSelector() {
             @Override public Typeface typefaceFor(int cp) { return mFonts.typefaceFor(cp); }
             @Override public float scaleFor(int cp) { return mFonts.scaleFor(cp); }
@@ -658,6 +705,9 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
             }
         });
         mTermView.setTypeface(mFonts.latin());
+        mLoadedFaces = TabLook.fontFamily(tab, mPrefs) + '\u001f'
+                + TabLook.hangulFamily(tab, mPrefs) + '\u001f'
+                + TabLook.cjkFamily(tab, mPrefs);
     }
 
     /** dp -> px at this device's density. */
@@ -700,7 +750,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
      * writes it there too), the rate in the view, and zero is its own encoding for "off".
      */
     void applyCursor() {
-        int rate = mPrefs.cursorBlink() ? mPrefs.cursorBlinkMs() : 0;
+        int rate = TabLook.cursorBlink(mActive, mPrefs) ? TabLook.cursorBlinkMs(mActive, mPrefs) : 0;
         mTermView.setTerminalCursorBlinkerRate(rate);
         mTermView.setTerminalCursorBlinkerState(true, true);
         if (mActive != null && mActive.session != null) {
@@ -732,19 +782,33 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         if (mKeyBar != null) mKeyBar.applyTheme(oled);
         if (mTabScroll != null) mTabScroll.setBackgroundColor(bar);
         if (mTermFrame != null) mTermFrame.setBackgroundColor(chrome);
-        if (mActive != null && mActive.session != null) applySchemeTo(mActive.session);
+        if (mActive != null && mActive.session != null) applySchemeTo(mActive, mActive.session);
     }
 
-    private void applySchemeTo(TerminalSession session) {
+    /**
+     * Push a tab's palette into its session.
+     *
+     * <p>The tab is the argument, not just the session, because a profile can name its own
+     * scheme and its own cursor colour. Both fall back to the app's, so a tab with no profile
+     * - or a profile that sets neither - takes exactly the path it took before profiles
+     * existed.
+     */
+    private void applySchemeTo(Tab tab, TerminalSession session) {
         if (session == null || session.getEmulator() == null) return;
         TerminalColors colors = session.getEmulator().mColors;
-        int[] table = Schemes.colors(mScheme, mCustom);
+
+        // A profile's scheme is an index into the same list the app uses; -1 means "the app's".
+        int schemeIndex = tab != null && tab.profile != null && tab.profile.scheme >= 0
+                ? tab.profile.scheme : mScheme;
+        int[] custom = schemeIndex == mScheme ? mCustom
+                : mCustoms.slotsForScheme(schemeIndex);
+        int[] table = Schemes.colors(schemeIndex, custom);
         System.arraycopy(table, 0, TerminalColors.COLOR_SCHEME.mDefaultColors, 0, table.length);
         System.arraycopy(table, 0, colors.mCurrentColors, 0, table.length);
         // The override is applied on top of whichever palette won, here rather than in
         // Schemes: it is an app setting, not part of any scheme, and putting it in the palette
         // table would make every scheme's stored slots disagree with what is on screen.
-        final int cursor = mPrefs.cursorColor();
+        final int cursor = TabLook.cursorColor(tab, mPrefs);
         if (cursor != 0) {
             TerminalColors.COLOR_SCHEME.mDefaultColors[com.termux.terminal.TextStyle.COLOR_INDEX_CURSOR] = cursor;
             colors.mCurrentColors[com.termux.terminal.TextStyle.COLOR_INDEX_CURSOR] = cursor;
@@ -1203,7 +1267,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     @Override
     public void onEmulatorSet() {
         if (mActive != null && mActive.session != null) {
-            applySchemeTo(mActive.session);
+            applySchemeTo(mActive, mActive.session);
         }
     }
 
@@ -1337,7 +1401,9 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
 
     @Override
     public Integer getTerminalCursorStyle() {
-        int s = mPrefs.cursorStyle();
+        // The active tab's profile answers first: the emulator asks its client for the shape
+        // when a program writes DECSCUSR, and the tab on screen is the one that should win.
+        int s = TabLook.cursorStyle(mActive, mPrefs);
         // The emulator validates against its own list, but an out-of-range int from a prefs
         // file is cheap to reject here and the fallback is the shape everyone expects.
         return s == TerminalEmulator.TERMINAL_CURSOR_STYLE_UNDERLINE

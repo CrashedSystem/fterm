@@ -335,4 +335,26 @@ final class SettingsUi {
         if (ripple == null) return layers;
         return new LayerDrawable(new Drawable[]{layers, ripple});
     }
+
+    /** One settings button: a plate, a label, and an accent variant for the primary action. */
+    View button(String label, boolean accent, final Runnable action) {
+        TextView b = new TextView(mActivity);
+        b.setText(label);
+        b.setTextSize(Theme.T_TITLE);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(Theme.S4), dp(Theme.S4), dp(Theme.S4), dp(Theme.S4));
+        UiFont.apply(b, accent);
+        b.setTextColor(accent ? 0xffffffff : TEXT);
+        b.setClickable(true);
+        b.setMinWidth(dp(72));
+        b.setMinHeight(dp(40));
+        b.setSingleLine(true);
+        b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(accent ? ACCENT : CARD_HI);
+        fill.setCornerRadius(dp(Theme.R_SM));
+        b.setBackground(fill);
+        b.setOnClickListener(v -> action.run());
+        return b;
+    }
 }

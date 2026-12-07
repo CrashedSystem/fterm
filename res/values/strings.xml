@@ -452,4 +452,7 @@ Open the settings below, allow it, and come back to this app.</string>
 
     <string name="i18n_0386">Window, tabs and keys</string>
     <string name="i18n_0400">Major colour</string>
+
+    <string name="i18n_0420">Button + opens</string>
+    <string name="i18n_0421">The profile a new tab starts from</string>
 </resources>
