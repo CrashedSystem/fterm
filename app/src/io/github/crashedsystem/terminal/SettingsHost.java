@@ -230,7 +230,13 @@ final class SettingsHost implements SettingsSheet.Host {
 
     @Override public String defaultProfileName() { return a.mPrefs.defaultProfileName(); }
 
-    @Override public void onDefaultProfileName(String name) { a.mPrefs.setDefaultProfileName(name); }
+    @Override public void onDefaultProfileName(String name) {
+        a.mPrefs.setDefaultProfileName(name);
+        // A tab whose name this app generated follows the new default; one the user renamed,
+        // or whose shell announced itself, keeps its name. DefaultTabs is the only place that
+        // distinction is made.
+        DefaultTabs.retitle(a.mTabs, a.mPrefs, a::updateChip);
+    }
 
     @Override public String defaultProfile() { return a.mPrefs.defaultProfile(); }
 

@@ -569,7 +569,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     }
 
     /** Repaint one tab; the strip owns the shapes and the activity owns which tab is active. */
-    private void updateChip(Tab tab) {
+    void updateChip(Tab tab) {
         if (tab.chipView == null) return;
         // The one place a tab is remembered: a rename, a colour pick, a duplicate and the
         // shell's OSC title all end here; the store writes only when a value changed.
@@ -625,6 +625,10 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         // Remember the selection itself: a restore has to come back to the shell the user was
         // using, not the oldest one the daemon happens to list first.
         mPrefs.setActiveTab(tab.id);
+        // The notification names the shell on screen. TerminalService.update existed from the
+        // first version and was never called, so the shade said "connected" forever - through
+        // five tabs and through a shell exiting.
+        SessionStatus.refresh(this, mTabs, mActive, mPrefs);
         for (Tab t : mTabs) updateChip(t);
         // Scroll the strip so the newly active tab is on screen. Opening a profile from the
         // menu is exactly the case where it is not: the strip is already full, so the new
