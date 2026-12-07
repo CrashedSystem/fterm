@@ -142,6 +142,11 @@ final class KeyBar {
 
         mRoot = new LinearLayout(context);
         mRoot.setOrientation(LinearLayout.VERTICAL);
+        // The bar is taller than its two rows by the navigation-bar inset plus 8dp of slack
+        // (EdgeToEdge raises the height and pads the bottom). Without centring, the rows sit
+        // at the top and the gap shows as a band under the keys - the keys looked like they
+        // had sunk to the floor of the screen when in fact the bar had grown downward.
+        mRoot.setGravity(Gravity.CENTER_VERTICAL);
         // Symmetric 4dp: with the edge tabs gone there is nothing overlaid on the first and
         // last cells any more, so the keys can reach the screen edge and stay wide.
         // The right inset holds the layer switch clear of PgUp and PgDn; the left stays

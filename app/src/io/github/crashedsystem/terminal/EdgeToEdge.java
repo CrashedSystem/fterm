@@ -37,7 +37,7 @@ final class EdgeToEdge {
         }
         if (Build.VERSION.SDK_INT < 35) {
             window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            window.setStatusBarColor(0xff2b2b2b);
+            window.setStatusBarColor(Theme.root(false));
             window.setNavigationBarColor(0xff000000);
         }
     }
@@ -98,7 +98,11 @@ final class EdgeToEdge {
 
                 if (keyBar != null) {
                     LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) keyBar.getLayoutParams();
-                    int want = keyBase + bottom;
+                    // The height is the bar's own content plus the whole inset, slack
+                    // included. Adding the slack to the padding while sizing the view to
+                    // `bottom` alone left 8dp less than the rows needed, so the second row
+                    // was clipped - which is what made the keys look like broken tiles.
+                    int want = keyBase + bottom + slack;
                     boolean changed = lp.height != want;
                     if (changed) {
                         lp.height = want;
@@ -107,7 +111,7 @@ final class EdgeToEdge {
                     // +8dp of slack: on some OneUI builds the reported IME inset is a few
                     // pixels short of the real keyboard top, which visually sinks the
                     // bottom edge of the key row into the keyboard.
-                    int pad = bottom + slack;
+                    int pad = want - keyBase;
                     if (keyBar.getPaddingBottom() != pad) {
                         keyBar.setPadding(keyBar.getPaddingLeft(), keyBar.getPaddingTop(),
                                 keyBar.getPaddingRight(), pad);

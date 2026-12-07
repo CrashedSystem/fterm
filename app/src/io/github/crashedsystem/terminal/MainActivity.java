@@ -147,7 +147,6 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     private void buildUi() {
         mRoot = new LinearLayout(this);
         mRoot.setOrientation(LinearLayout.VERTICAL);
-        mRoot.setBackgroundColor(0xff1e1e1e);
 
         // Tab strip + split button, in TabBar: the row is its own layout, and this method
         // was over the line budget the structure test enforces.
@@ -193,12 +192,9 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mRoot.addView(mTopBar);
         mFind = new FindBar(this, mTermView);
         mRoot.addView(mFind.view());
-        mRoot.addView(pane, pane.getLayoutParams());
+        mRoot.addView(pane);
         mRoot.addView(mKeyBar.view(), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(KeyBar.HEIGHT_DP)));
-        // The material goes under everything, including the bars: MicaBackdrop paints its own
-        // base colour, so the root's flat #1e1e1e would cover it if it were left in place.
-        mRoot.setBackground(null);
         mMica = MicaBackdrop.wrap(this, mRoot);
         mMica.apply(Schemes.isOled(mScheme, mCustom));
         setContentView(mMica);

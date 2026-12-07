@@ -50,13 +50,13 @@ final class SettingsAppearancePage extends SettingsPage {
         TextView sizeTitle = new TextView(activity);
         sizeTitle.setText(AppStrings.s(R.string.i18n_0123));
         sizeTitle.setTextColor(ui.TEXT);
-        sizeTitle.setTextSize(14);
+        sizeTitle.setTextSize(Theme.T_TITLE);
         UiFont.apply(sizeTitle, false);
         sizeText.addView(sizeTitle);
         TextView sizeHint = new TextView(activity);
         sizeHint.setText(FontZoom.MIN_DP + "\u2013" + FontZoom.MAX_DP + " dp");
         sizeHint.setTextColor(ui.HINT);
-        sizeHint.setTextSize(11);
+        sizeHint.setTextSize(Theme.T_SUB);
         sizeText.addView(sizeHint);
         sizeRow.addView(sizeText);
 
@@ -65,7 +65,7 @@ final class SettingsAppearancePage extends SettingsPage {
         sizeField.setHint(String.valueOf(FontZoom.DEFAULT_DP));
         sizeField.setHintTextColor(ui.HINT);
         sizeField.setTextColor(ui.TEXT);
-        sizeField.setTextSize(14);
+        sizeField.setTextSize(Theme.T_TITLE);
         sizeField.setSingleLine(true);
         sizeField.setGravity(Gravity.END);
         sizeField.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
@@ -83,7 +83,7 @@ final class SettingsAppearancePage extends SettingsPage {
         TextView sizeUnit = new TextView(activity);
         sizeUnit.setText("dp");
         sizeUnit.setTextColor(ui.HINT);
-        sizeUnit.setTextSize(12);
+        sizeUnit.setTextSize(Theme.T_BODY_SMALL);
         sizeUnit.setPadding(ui.dp(6), 0, ui.dp(8), 0);
         sizeRow.addView(sizeUnit);
 
@@ -113,6 +113,10 @@ final class SettingsAppearancePage extends SettingsPage {
                 () -> sheet.fonts().chooseHangulFont(), false));
         card.addView(ui.valueRow(AppStrings.s(R.string.i18n_0397), AppStrings.s(R.string.i18n_0398),
                 cjkLabel(), () -> sheet.fonts().chooseCjkFont(), false));
+        card.addView(ui.valueRow(AppStrings.s(R.string.i18n_0400), AppStrings.s(R.string.i18n_0386),
+                String.format("#%06X", (host.majorColor() == 0
+                        ? Palette.DEFAULT : host.majorColor()) & 0xffffff),
+                this::chooseMajorColor, false));
         card.addView(ui.valueRow(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0128), io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0129),
                 host.schemeName(), () -> open("schemes"), false));
         card.addView(ui.toggleCardRow(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0130), io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0131),
@@ -156,7 +160,7 @@ final class SettingsAppearancePage extends SettingsPage {
     private View stepper(String glyph, Runnable action) {
         TextView v = new TextView(activity);
         v.setText(glyph);
-        v.setTextSize(17);
+        v.setTextSize(Theme.T_DISPLAY);
         v.setTextColor(ui.TEXT);
         v.setGravity(Gravity.CENTER);
         v.setIncludeFontPadding(false);
@@ -215,7 +219,7 @@ final class SettingsAppearancePage extends SettingsPage {
         TextView t = new TextView(activity);
         t.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0378));
         t.setTextColor(ui.TEXT);
-        t.setTextSize(14);
+        t.setTextSize(Theme.T_TITLE);
         UiFont.apply(t, false);
         text.addView(t);
         row.addView(text);
@@ -225,7 +229,7 @@ final class SettingsAppearancePage extends SettingsPage {
         field.setHint("500");
         field.setHintTextColor(ui.HINT);
         field.setTextColor(ui.TEXT);
-        field.setTextSize(14);
+        field.setTextSize(Theme.T_TITLE);
         field.setSingleLine(true);
         field.setGravity(Gravity.END);
         field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
@@ -244,7 +248,7 @@ final class SettingsAppearancePage extends SettingsPage {
         TextView unit = new TextView(activity);
         unit.setText("ms");
         unit.setTextColor(ui.HINT);
-        unit.setTextSize(12);
+        unit.setTextSize(Theme.T_BODY_SMALL);
         unit.setPadding(ui.dp(6), 0, 0, 0);
         row.addView(unit);
 
@@ -320,7 +324,7 @@ final class SettingsAppearancePage extends SettingsPage {
         int seed = current != 0 ? current : host.customSlots()[18];
 
         final View chip = new View(activity);
-        chip.setBackground(Chrome.plate(activity, seed, 4));
+        chip.setBackground(Chrome.plate(activity, seed, Theme.R_XS));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(40));
         clp.bottomMargin = ui.dp(10);
@@ -332,7 +336,7 @@ final class SettingsAppearancePage extends SettingsPage {
         hex.setHint(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0147));
         hex.setHintTextColor(ui.HINT);
         hex.setSingleLine(true);
-        hex.setTextSize(15);
+        hex.setTextSize(Theme.T_LARGE);
         hex.setTypeface(Typeface.MONOSPACE);
         hex.setTextColor(ui.TEXT);
         box.addView(hex);
@@ -340,7 +344,7 @@ final class SettingsAppearancePage extends SettingsPage {
         hex.addTextChangedListener(new android.text.TextWatcher() {
             public void afterTextChanged(android.text.Editable e) {
                 Integer c = SettingsUi.parseHex(e.toString());
-                chip.setBackground(Chrome.plate(activity, c != null ? c : seed, 4));
+                chip.setBackground(Chrome.plate(activity, c != null ? c : seed, Theme.R_XS));
             }
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             public void onTextChanged(CharSequence s, int a, int b, int c) {}
@@ -367,6 +371,86 @@ final class SettingsAppearancePage extends SettingsPage {
                 .setNegativeButton(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0058), null)
                 .setNeutralButton(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0140), (d, w) -> {
                     host.onCursorColor(0);
+                    render();
+                })
+                .show();
+    }
+
+    /**
+     * Pick the major colour: a row of presets, a hex field, and the derived chrome underneath.
+     *
+     * <p>The preview is three swatches - window, tab and accent - rather than one. Picking a
+     * colour and only seeing it after closing the dialog is how a colour picker turns into
+     * guesswork; these three are what the choice actually produces.
+     */
+    private void chooseMajorColor() {
+        final int current = host.majorColor() == 0 ? Palette.DEFAULT : host.majorColor();
+
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0);
+
+        final LinearLayout preview = new LinearLayout(activity);
+        preview.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(44));
+        plp.bottomMargin = ui.dp(12);
+        preview.setLayoutParams(plp);
+        box.addView(preview);
+
+        final android.widget.EditText hex = new android.widget.EditText(activity);
+        hex.setText(String.format("#%06X", current & 0xffffff));
+        hex.setHint("#2E2E2E");
+        hex.setHintTextColor(ui.HINT);
+        hex.setSingleLine(true);
+        hex.setTextSize(Theme.T_LARGE);
+        hex.setTypeface(android.graphics.Typeface.MONOSPACE);
+        hex.setTextColor(ui.TEXT);
+        box.addView(hex);
+
+        final int[] picked = {current};
+
+        final Runnable paint = new Runnable() {
+            @Override public void run() {
+                preview.removeAllViews();
+                int[] tones = {
+                        Palette.surface(picked[0]),
+                        Palette.tabActive(picked[0]),
+                        Palette.accent(picked[0]),
+                };
+                float[] weights = {1.6f, 1f, 1f};
+                for (int i = 0; i < tones.length; i++) {
+                    View swatch = new View(activity);
+                    swatch.setBackground(Chrome.plate(activity, tones[i], Theme.R_XS));
+                    preview.addView(swatch, new LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.MATCH_PARENT, weights[i]));
+                }
+            }
+        };
+        paint.run();
+
+        hex.addTextChangedListener(new android.text.TextWatcher() {
+            public void afterTextChanged(android.text.Editable e) {
+                Integer c = SettingsUi.parseHex(e.toString());
+                if (c != null) {
+                    picked[0] = c;
+                    paint.run();
+                }
+            }
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b, int c) {}
+        });
+
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle(AppStrings.s(R.string.i18n_0400))
+                .setView(box)
+                .setPositiveButton(AppStrings.s(R.string.i18n_0057), (d, w) -> {
+                    host.onMajorColor(picked[0]);
+                    render();
+                })
+                .setNegativeButton(AppStrings.s(R.string.i18n_0058), null)
+                .setNeutralButton(AppStrings.s(R.string.i18n_0140), (d, w) -> {
+                    host.onMajorColor(0);   // the built-in neutral
                     render();
                 })
                 .show();
