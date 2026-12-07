@@ -49,7 +49,7 @@ final class SettingsUi {
     LinearLayout card(LinearLayout parent) {
         LinearLayout c = new LinearLayout(mActivity);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(Chrome.plate(CARD, 8));
+        c.setBackground(Chrome.plate(mActivity, CARD, 8));
         c.setPadding(dp(12), dp(2), dp(12), dp(2));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

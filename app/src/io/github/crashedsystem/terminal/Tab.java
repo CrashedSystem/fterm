@@ -50,4 +50,13 @@ final class Tab {
         color = meta.color;
         userTitled = meta.customTitle;
     }
+    /**
+     * Something happened here while the user was looking at another tab.
+     *
+     * <p>Set by a notification from this session and cleared when the tab is activated. It is
+     * the only per-tab signal the strip draws, and it exists because the system notification
+     * alone is not enough on a phone: the tray says "a build finished", but not which of five
+     * shells did it.
+     */
+    boolean unread;
 }

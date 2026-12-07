@@ -320,7 +320,7 @@ final class SettingsAppearancePage extends SettingsPage {
         int seed = current != 0 ? current : host.customSlots()[18];
 
         final View chip = new View(activity);
-        chip.setBackground(Chrome.plate(seed, 4));
+        chip.setBackground(Chrome.plate(activity, seed, 4));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(40));
         clp.bottomMargin = ui.dp(10);
@@ -340,7 +340,7 @@ final class SettingsAppearancePage extends SettingsPage {
         hex.addTextChangedListener(new android.text.TextWatcher() {
             public void afterTextChanged(android.text.Editable e) {
                 Integer c = SettingsUi.parseHex(e.toString());
-                chip.setBackground(Chrome.plate(c != null ? c : seed, 4));
+                chip.setBackground(Chrome.plate(activity, c != null ? c : seed, 4));
             }
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             public void onTextChanged(CharSequence s, int a, int b, int c) {}

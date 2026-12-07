@@ -347,7 +347,7 @@ final class SettingsSheet {
             if (w != null) {
                 // The window's own background would draw the platform's card behind the
                 // surface; on OneUI that card is light and it showed as a white rim.
-                w.setBackgroundDrawable(Chrome.plate(mUi.WINDOW, 12));
+                w.setBackgroundDrawable(Chrome.plate(mActivity, mUi.WINDOW, 12));
             }
         }
         // Every render, not once: configChanges keeps the activity alive across a rotation, so

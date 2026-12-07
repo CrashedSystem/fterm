@@ -223,6 +223,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
             }
             @Override public void manageProfiles() { showSettings("profiles"); }
             @Override public void find() { MainActivity.this.find(); }
+            @Override public Prefs prefs() { return mPrefs; }
         });
 
         loadFonts();
@@ -591,7 +592,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         int[] palette = Schemes.colors(mScheme, mCustom);
         new TabStrip(this, tabIconFor(tab)).paint(tab.chipView, tab.title, tab == mActive,
                 palette[com.termux.terminal.TextStyle.COLOR_INDEX_BACKGROUND],
-                Schemes.isOled(mScheme, mCustom), tab.color);
+                Schemes.isOled(mScheme, mCustom), tab.color, tab.unread);
     }
 
     /** Put a tab's session on the terminal surface, replacing a "connecting…" splash. */
