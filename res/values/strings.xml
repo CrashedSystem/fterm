@@ -455,4 +455,11 @@ Open the settings below, allow it, and come back to this app.</string>
 
     <string name="i18n_0420">Button + opens</string>
     <string name="i18n_0421">The profile a new tab starts from</string>
+
+    <string name="i18n_0411">Key bar right edge: the F1-F12 layer</string>
+    <string name="i18n_0412">Open a tab\'s menu: long-press it</string>
+    <string name="i18n_0414">Third-party notices</string>
+    <string name="i18n_0415">This project\'s licence</string>
+
+    <string name="i18n_0413">Notices and licences</string>
 </resources>
