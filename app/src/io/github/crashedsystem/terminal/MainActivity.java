@@ -1315,22 +1315,35 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
 
     @Override
     public void onTextChanged(TerminalSession changedSession) {
-        if (changedSession == (mActive == null ? null : mActive.session)) {
-            mTermView.onScreenUpdated();
-        }
+        if (changedSession != (mActive == null ? null : mActive.session)) return;
+        // Called from the session's reader thread - the socket's, not the UI's - so touching
+        // the view here is an off-thread invalidation. It worked because View.invalidate()
+        // happens to tolerate it today, but the platform logs
+        // CalledFromWrongThreadException and says it will throw in a future version. The
+        // screen update is coalesced to one per frame either way, so posting changes nothing
+        // the user can see.
+        mUi.post(() -> {
+            // Re-check on the main thread: the tab may have changed while this was queued.
+            if (changedSession == (mActive == null ? null : mActive.session)) {
+                mTermView.onScreenUpdated();
+            }
+        });
     }
 
     @Override
     public void onTitleChanged(TerminalSession changedSession) {
-        for (Tab t : mTabs) {
-            if (t.session == changedSession) {
-                if (t.userTitled) return;
-                String title = changedSession.getTitle();
-                t.title = (title == null || title.trim().isEmpty())
-                        ? Profiles.DEFAULT_NAME : title.trim();
-                updateChip(t);
+        // Same thread as onTextChanged, same reason: updateChip paints a view.
+        mUi.post(() -> {
+            for (Tab t : mTabs) {
+                if (t.session == changedSession) {
+                    if (t.userTitled) return;
+                    String title = changedSession.getTitle();
+                    t.title = (title == null || title.trim().isEmpty())
+                            ? Profiles.DEFAULT_NAME : title.trim();
+                    updateChip(t);
+                }
             }
-        }
+        });
     }
 
     @Override
