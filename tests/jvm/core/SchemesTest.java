@@ -140,8 +140,13 @@ public class SchemesTest {
         // pinned here is the rule, not the plumbing: zero means "follow the scheme", and any
         // other value is written into the cursor slot of the live table.
         String activity = read("app/src/io/github/crashedsystem/terminal/MainActivity.java");
-        check(activity.contains("mPrefs.cursorColor()"),
-                "the palette application reads the cursor override");
+        // The cursor colour is now a per-profile setting, resolved by TabLook; the activity
+        // still writes it into the live table, which is what this pins.
+        String look = read("app/src/io/github/crashedsystem/terminal/TabLook.java");
+        check(look.contains("cursorColor(Tab tab, Prefs prefs)"),
+                "the cursor override is resolved per tab");
+        check(activity.contains("TabLook.cursorColor(tab, mPrefs)"),
+                "and the palette application asks it");
         check(activity.contains("if (cursor != 0)"),
                 "and zero is the sentinel for no override, not a colour");
         check(activity.contains("COLOR_INDEX_CURSOR] = cursor"),

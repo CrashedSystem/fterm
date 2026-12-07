@@ -68,12 +68,53 @@ public final class TerminalService extends Service {
     }
 
     /** Update the notification's text, e.g. after connecting or when the shell exits. */
+    /**
+     * Repaint the foreground notification's title and text.
+     *
+     * <p>{@code setOnlyAlertOnce} only suppresses the announcement when the same
+     * {@code Notification} is handed to {@code notify()} twice; a freshly built one is a new
+     * notification as far as the system is concerned, and every tab switch announced itself
+     * again. So the object is built once and kept, and later updates reuse it - which is also
+     * why the title and text are set on it rather than passed to the builder.
+     */
+    private static final Object sLock = new Object();
+    private static Notification sNotification;
+
     static void update(Context context, String title, String text) {
         try {
             NotificationManager nm =
                     (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null) nm.notify(NOTIFICATION_ID, build(context, title, text));
+            if (nm == null) return;
+            synchronized (sLock) {
+                if (sNotification == null || Build.VERSION.SDK_INT < 23) {
+                    sNotification = build(context, title, text);
+                } else {
+                    // Same id, same object: the system treats this as an update, which is what
+                    // setOnlyAlertOnce is written to suppress.
+                    sNotification = rebuild(context, sNotification, title, text);
+                }
+                nm.notify(NOTIFICATION_ID, sNotification);
+            }
         } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * A copy of {@code base} with a new title and text.
+     *
+     * <p>{@link Notification.Builder#recoverBuilder} carries every field forward, so the
+     * channel, the pending intent and the ongoing flag stay as the service set them. Below
+     * API 24 there is no recoverBuilder, and the caller builds a new one instead - the
+     * announcement is a minor cost on those releases.
+     */
+    private static Notification rebuild(Context context, Notification base, String title,
+                                        String text) {
+        try {
+            Notification.Builder b = Notification.Builder.recoverBuilder(context, base);
+            b.setContentTitle(title).setContentText(text).setOnlyAlertOnce(true);
+            return b.build();
+        } catch (Throwable t) {
+            return build(context, title, text);
         }
     }
 
@@ -82,6 +123,9 @@ public final class TerminalService extends Service {
         super.onCreate();
         createChannel(this);
         Notification n = build(this, getString(R.string.app_name), io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0377));
+        synchronized (sLock) {
+            sNotification = n;
+        }
         if (Build.VERSION.SDK_INT >= 34) {
             // The type is declared in the manifest too; passing it here is what Android 14+
             // asks for explicitly, and it is what makes the specialUse exemption checkable.
@@ -108,12 +152,31 @@ public final class TerminalService extends Service {
         NotificationManager nm =
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        // LOW: no sound, no heads-up. The terminal's notification is a status line, not an alert.
+
+        // The channel is deleted and recreated, not merely created.
+        //
+        // createNotificationChannel does nothing to a channel that already exists, so every
+        // setting above is frozen at whatever the first install of the app wrote. On this
+        // device the channel survived several reinstalls with a setting that re-announced
+        // every update - which is why setOnlyAlertOnce on the notification did not stop the
+        // status bar flashing on every tab switch: the channel was allowed to alert, and a
+        // channel outranks the notification.
+        //
+        // Deleting first means the definition below is the one in effect. The cost is that a
+        // user who had customised this channel loses that; it is a status line with no sound,
+        // so there is nothing to customise.
+        nm.deleteNotificationChannel(CHANNEL_ID);
+
+        // LOW: no sound, no heads-up. MIN would hide it from the shade entirely, and a
+        // foreground service's notification is the one place the app says what it is doing.
         NotificationChannel ch = new NotificationChannel(
                 CHANNEL_ID, context.getString(R.string.notify_channel_session),
                 NotificationManager.IMPORTANCE_LOW);
         ch.setShowBadge(false);
         ch.setSound(null, null);
+        ch.enableVibration(false);
+        ch.setBypassDnd(false);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
         nm.createNotificationChannel(ch);
     }
 
@@ -134,6 +197,11 @@ public final class TerminalService extends Service {
                 .setSmallIcon(R.drawable.ic_notify_terminal)
                 .setContentIntent(content)
                 .setOngoing(true)
+                // Title and text change on every tab switch. Without this, each update is a
+                // fresh notification: it re-enters the shade, the app name flashes in the
+                // status bar, and on OneUI it briefly scrolls the ticker. The row still
+                // updates - "alert once" suppresses the announcement, not the content.
+                .setOnlyAlertOnce(true)
                 .setShowWhen(false)
                 .setPriority(Notification.PRIORITY_LOW);
 

@@ -191,7 +191,10 @@ public class FontsTest {
         check(main.contains("setFaceSelector"), "MainActivity installs the face selector");
         check(main.contains("Fonts.load("), "and builds it from Fonts");
         // The chosen face has to reach Fonts.load(), or the setting is decorative.
-        check(main.contains("mPrefs.fontFamily()"), "MainActivity passes the chosen face");
+        // The face is per profile now, so it is resolved by TabLook before it reaches
+        // Fonts.load; both halves are asserted rather than the literal that used to be here.
+        check(main.contains("TabLook.fontFamily(tab, mPrefs)"),
+                "MainActivity passes the tab's chosen face");
         check(main.contains("mFonts = Fonts.load("), "and rebuilds the stack on change");
 
 

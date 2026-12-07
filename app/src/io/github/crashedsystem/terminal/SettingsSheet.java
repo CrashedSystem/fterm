@@ -43,6 +43,20 @@ final class SettingsSheet {
 
         int scheme();
 
+        /** The store, for the two settings that are not a {@code Host} concern. */
+        Prefs prefs();
+
+        /** Rename the default profile; empty restores the built-in name. */
+        void onDefaultProfileName(String name);
+
+        /** Which profile "+" opens; empty means the built-in default. */
+        void onDefaultProfile(String name);
+
+        /** The user's major colour, 0 for the built-in neutral; see {@link Palette}. */
+        int majorColor();
+
+        void onMajorColor(int color);
+
         void onScheme(int index);
 
         /** The active scheme's display name, a built-in's or one the user saved. */
@@ -53,6 +67,9 @@ final class SettingsSheet {
 
         /** The saved name of custom scheme i, in list order. */
         String customSchemeName(int index);
+
+        /** Every scheme's display name, built-in and custom, in index order. */
+        java.util.List<String> schemeNames();
 
         /** The nineteen editable slots of the active scheme (the first custom if a built-in is). */
         int[] customSlots();
@@ -212,10 +229,14 @@ final class SettingsSheet {
 
     private android.app.Dialog mDialog;
 
+    /** The activity's own store; see {@link #prefs()}. */
+    private final Prefs mPrefs;
+
     SettingsSheet(Activity activity, Host host) {
         mActivity = activity;
         mHost = host;
         mUi = new SettingsUi(activity);
+        mPrefs = activity instanceof MainActivity ? ((MainActivity) activity).prefs() : null;
     }
 
     Activity activity() {
@@ -224,6 +245,17 @@ final class SettingsSheet {
 
     Host host() {
         return mHost;
+    }
+
+    /**
+     * The activity's preferences, for the two pages that must persist outside {@link Host}.
+     *
+     * <p>One accessor rather than a method per setting: the host interface is the sheet's
+     * contract for "what this page may change", and it is already at sixty methods. A page
+     * that needs a store the host does not model reads it here.
+     */
+    Prefs prefs() {
+        return mPrefs;
     }
 
     SettingsUi ui() {

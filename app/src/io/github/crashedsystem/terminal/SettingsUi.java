@@ -35,7 +35,9 @@ final class SettingsUi {
     final int TEXT = Theme.TEXT;
     final int HINT = Theme.TEXT_DIM;
     final int HAIRLINE = Theme.HAIRLINE;
-    final int ACCENT = Theme.ACCENT;
+    /** Read on every use: the accent follows the major colour, so a cached field would
+     *  keep the colour the sheet was opened with. */
+    int accent() { return Theme.accent(); }
 
     private final Activity mActivity;
 
@@ -234,34 +236,34 @@ final class SettingsUi {
      */
     void prompt(String title, String value, String placeholder, String noteText,
                 java.util.function.Consumer<String> onOk) {
-        LinearLayout box = new LinearLayout(mActivity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(20), dp(4), dp(20), 0);
+        // One prompt implementation for the whole app; see Dialog.prompt for the layout and
+        // why the buttons are weighted.
+        Dialog.prompt(mActivity, title, value, placeholder, true, noteText,
+                AppStrings.s(R.string.i18n_0057), AppStrings.s(R.string.i18n_0323), onOk);
+    }
 
-        final EditText field = new EditText(mActivity);
-        field.setText(value);
-        field.setSingleLine(true);
-        field.setTextSize(Theme.T_TITLE);
-        field.setTypeface(UiFont.get(mActivity));
-        field.setTextColor(TEXT);
-        field.setHintTextColor(HINT);
-        field.setHint(placeholder);
-        box.addView(field);
-
-        TextView note = new TextView(mActivity);
-        note.setText(noteText);
-        note.setTextColor(HINT);
-        note.setTextSize(Theme.T_CAPTION);
-        note.setPadding(0, dp(Theme.S2), 0, 0);
-        box.addView(note);
-
-        new android.app.AlertDialog.Builder(mActivity)
-                .setTitle(title)
-                .setView(box)
-                .setPositiveButton(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0057), (d, w) -> onOk.accept(field.getText().toString().trim()))
-                .setNegativeButton(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0058), null)
-                .setNeutralButton(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0323), (d, w) -> onOk.accept(""))
-                .show();
+    /** A dialog action: a label, a ripple, an accent fill for the default one. */
+    View button(String label, boolean accent, final Runnable action) {
+        TextView b = new TextView(mActivity);
+        b.setText(label);
+        b.setTextSize(Theme.T_TITLE);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(Theme.S4), dp(Theme.S4), dp(Theme.S4), dp(Theme.S4));
+        UiFont.apply(b, accent);
+        b.setTextColor(accent ? 0xffffffff : TEXT);
+        b.setClickable(true);
+        // The same minimums as Dialog's buttons: a settings prompt and a confirmation should
+        // not be two different button systems.
+        b.setMinWidth(dp(72));
+        b.setMinHeight(dp(40));
+        b.setSingleLine(true);
+        b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(accent ? accent() : CARD_HI);
+        fill.setCornerRadius(dp(Theme.R_SM));
+        b.setBackground(fill);
+        b.setOnClickListener(v -> action.run());
+        return b;
     }
 
     // ------------------------------------------------------------------ helpers
@@ -318,7 +320,7 @@ final class SettingsUi {
         fill.setCornerRadius(dp(Theme.R_SM));
 
         GradientDrawable bar = new GradientDrawable();
-        bar.setColor(ACCENT);
+        bar.setColor(accent());
         bar.setCornerRadius(dp(1.5f));
 
         LayerDrawable layers = new LayerDrawable(new Drawable[]{fill, bar});

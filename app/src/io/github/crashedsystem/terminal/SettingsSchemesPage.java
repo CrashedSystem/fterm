@@ -293,7 +293,7 @@ final class SettingsSchemesPage extends SettingsPage {
         if (!active) row.setBackground(ui.touchable());
 
         View bar = new View(activity);
-        bar.setBackgroundColor(active ? ui.ACCENT : 0x00000000);
+        bar.setBackgroundColor(active ? ui.accent() : 0x00000000);
         bar.setLayoutParams(new LinearLayout.LayoutParams(Math.max(2, ui.dp(2)), ui.dp(30)));
         row.addView(bar);
 

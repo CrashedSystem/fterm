@@ -317,10 +317,9 @@ final class KeyBar {
      */
     void applyTheme(boolean oled) {
         mOled = oled;
-        // Transparent, all the way down: the bar is Mica's commanding layer, so it shows the
-        // backdrop's base and grain through a translucent lift rather than painting over them.
-        // A solid colour here was what made the key bar look like a separate slab glued to the
-        // bottom of the window.
+        // The bar is a commanding layer: one opaque step above the page, in the user's own
+        // hue. Translucent showed the backdrop but withheld the colour, which is why the key
+        // bar stayed grey while everything else moved.
         mFrame.setBackground(MicaBackdrop.commanding(oled));
         mInner.setBackground(null);
         mRoot.setBackground(null);
@@ -451,12 +450,12 @@ final class KeyBar {
                 // resting key shapes, the pill cannot be confused with a key's fill - it is
                 // the only thing on the row with a boundary, which is exactly the signal.
                 GradientDrawable latched = new GradientDrawable();
-                latched.setColor(Theme.ACCENT);
+                latched.setColor(Theme.accent());
                 // Pressed while latched uses the ramp's dark step, not a darker fill of the
                 // same hue: the WinUI ramp is what keeps a latched key looking like the same
                 // control in every state rather than like a different blue each time.
                 GradientDrawable latchedPressed = new GradientDrawable();
-                latchedPressed.setColor(Theme.ACCENT_PRESSED);
+                latchedPressed.setColor(Theme.accentPressed());
                 latchedPressed.setCornerRadius(dp(KEY_RADIUS_DP));
                 android.graphics.drawable.StateListDrawable states =
                         new android.graphics.drawable.StateListDrawable();
@@ -520,7 +519,7 @@ final class KeyBar {
             boolean latched = v.getTag() != null
                     && ("ctrl".equals(v.getTag().toString()) && mCtrl
                         || "alt".equals(v.getTag().toString()) && mAlt);
-            ((TextView) v).setTextColor(latched ? Theme.ACCENT : KEY_TEXT);
+            ((TextView) v).setTextColor(latched ? Theme.accent() : KEY_TEXT);
         }
     }
 

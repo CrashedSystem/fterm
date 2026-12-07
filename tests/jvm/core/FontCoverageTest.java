@@ -108,7 +108,8 @@ public class FontCoverageTest {
         String main = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get(System.getProperty("main.src",
                         "app/src/io/github/crashedsystem/terminal/MainActivity.java"))), "UTF-8");
-        check(main.contains("mPrefs.hangulFamily()"),
+        // Resolved per tab now; TabLook falls back to the app's preference.
+        check(main.contains("TabLook.hangulFamily(tab, mPrefs)"),
                 "which is read when the stack is built");
 
         String sheet = SettingsSources.all(System.getProperty("sheet.src",

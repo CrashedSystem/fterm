@@ -88,7 +88,7 @@ final class FindBar {
         TextView aa = label("Aa");
         aa.setOnClickListener(v -> {
             mCaseSensitive = !mCaseSensitive;
-            aa.setTextColor(mCaseSensitive ? Theme.ACCENT : Theme.TEXT_DIM);
+            aa.setTextColor(mCaseSensitive ? Theme.accent() : Theme.TEXT_DIM);
             research();
         });
         aa.setTextColor(Theme.TEXT_DIM);

@@ -5,6 +5,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
@@ -23,6 +24,16 @@ final class SettingsProfilesPage extends SettingsPage {
     @Override
     void build(LinearLayout col) {
         LinearLayout card = ui.card(col);
+
+        // The default profile is the first row of the same list, not a separate page.
+        //
+        // It is not a Profiles.Profile: its directory and shell are start_dir and
+        // start_shell, which every install already has and nothing else reads. Folding it
+        // into the user's list would need a migration and would leave two ways to say the
+        // same thing. What was wrong was only that it lived on another page, so "which
+        // profile does + open" was answered in a place that could not show the others.
+        card.addView(defaultRow());
+
         java.util.List<Profiles.Profile> list = host.profiles();
         if (list.isEmpty()) {
             LinearLayout empty = new LinearLayout(activity);
@@ -49,6 +60,12 @@ final class SettingsProfilesPage extends SettingsPage {
             }
         }
 
+        // What "+" opens. Above the add row because it is a choice about the set, not an
+        // addition to it - and because a user looking for "which profile does plus use" will
+        // read the list first.
+        card.addView(ui.valueRow(AppStrings.s(R.string.i18n_0420), AppStrings.s(R.string.i18n_0421),
+                plusOpensLabel(), this::choosePlusProfile, false));
+
         card.addView(ui.valueRow(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0212), io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0213), "+",
                 () -> editProfile(-1, true), false));
 
@@ -62,6 +79,138 @@ final class SettingsProfilesPage extends SettingsPage {
         ui.hint(col, io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0217)
                 + io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0218)
                 + io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0219));
+    }
+
+    /** What "+" will open, as the user would name it. */
+    private String plusOpensLabel() {
+        Profiles.Profile p = Profiles.byName(host.profiles(), host.prefs().defaultProfile());
+        if (p == null) {
+            return Profiles.defaultName(host.prefs().defaultProfileName(),
+                    host.prefs().startShell());
+        }
+        return p.name.isEmpty() ? AppStrings.s(R.string.profile_unnamed) : p.name;
+    }
+
+    /** Choose which profile "+" opens: the built-in default, or one of the user's. */
+    private void choosePlusProfile() {
+        final java.util.List<Profiles.Profile> list = host.profiles();
+        final java.util.List<String> names = new java.util.ArrayList<>();
+        final java.util.List<String> values = new java.util.ArrayList<>();
+
+        names.add(Profiles.defaultName(host.prefs().defaultProfileName(),
+                host.prefs().startShell()));
+        values.add("");
+        for (Profiles.Profile p : list) {
+            names.add(p.name.isEmpty() ? AppStrings.s(R.string.profile_unnamed) : p.name);
+            values.add(p.name);
+        }
+
+        String current = host.prefs().defaultProfile();
+        int checked = Math.max(0, values.indexOf(current));
+
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        final android.app.Dialog[] dialog = new android.app.Dialog[1];
+
+        for (int i = 0; i < names.size(); i++) {
+            final String value = values.get(i);
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(ui.dp(Theme.S3), ui.dp(Theme.S4), ui.dp(Theme.S3), ui.dp(Theme.S4));
+            row.setBackground(i == checked ? ui.selectedItem() : ui.touchable());
+            row.setClickable(true);
+
+            TextView t = new TextView(activity);
+            t.setText(names.get(i));
+            t.setTextColor(ui.TEXT);
+            t.setTextSize(Theme.T_TITLE);
+            t.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(t);
+            if (i == checked) row.addView(Chrome.icon(activity, "check", 16, false, null));
+
+            row.setOnClickListener(v -> {
+                if (dialog[0] != null) dialog[0].dismiss();
+                host.onDefaultProfile(value);
+                render();
+            });
+            box.addView(row);
+        }
+
+        ScrollView sv = new ScrollView(activity);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(box);
+
+        dialog[0] = Dialog.sheet(activity, AppStrings.s(R.string.i18n_0420), sv, true);
+        dialog[0].show();
+        Dialog.fitHeight(activity, dialog[0], 0.6f);
+    }
+
+    /**
+     * The default profile's row: its name, what it opens, and a way into its editor.
+     *
+     * <p>Marked as the default rather than listed among the others, because it cannot be
+     * deleted or moved - it is what "+" uses when no profile is chosen. The mark is the same
+     * glyph the dropdown shows, so the two lists agree about which row is which.
+     */
+    private View defaultRow() {
+        Profiles.Profile shown = new Profiles.Profile(
+                Profiles.defaultName(host.prefs().defaultProfileName(), host.prefs().startShell()),
+                host.startDir(), host.startShell(), "", "");
+
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, ui.dp(Theme.S4), 0, ui.dp(Theme.S4));
+        row.setClickable(true);
+        row.setBackground(ui.touchable());
+        row.setOnClickListener(v -> editDefaultProfile());
+
+        row.addView(TabIcons.build(activity, "terminal", ui.TEXT));
+
+        LinearLayout text = new LinearLayout(activity);
+        text.setOrientation(LinearLayout.VERTICAL);
+        text.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        text.setPadding(ui.dp(Theme.S4), 0, 0, 0);
+
+        TextView name = new TextView(activity);
+        name.setText(shown.name);
+        name.setTextColor(ui.TEXT);
+        name.setTextSize(Theme.T_TITLE);
+        UiFont.apply(name, true);
+        text.addView(name);
+
+        TextView sub = new TextView(activity);
+        sub.setText(shown.shell.isEmpty()
+                ? AppStrings.s(R.string.i18n_0315)
+                : shown.shell);
+        sub.setTextColor(ui.HINT);
+        sub.setTextSize(Theme.T_CAPTION);
+        text.addView(sub);
+        row.addView(text);
+
+        return ui.cardRow(row, false);
+    }
+
+    /**
+     * Edit the default profile: its name, then its shell and directory.
+     *
+     * <p>Three prompts in sequence rather than one form. A form would be a second editor next
+     * to the one the other profiles use; three prompts are the same fields in the same order,
+     * and each one is the dialog the app already has.
+     */
+    private void editDefaultProfile() {
+        // No placeholder: the field is a name, and the row above already says which name is
+        // in effect. A grey "bash" under an empty field reads as a value that is set.
+        Dialog.prompt(activity, AppStrings.s(R.string.i18n_0425),
+                host.prefs().defaultProfileName(), null, false,
+                AppStrings.s(R.string.i18n_0426),
+                AppStrings.s(R.string.i18n_0424), AppStrings.s(R.string.i18n_0323), name -> {
+                    host.onDefaultProfileName(name);
+                    render();
+                });
     }
 
     /**
@@ -161,6 +310,75 @@ final class SettingsProfilesPage extends SettingsPage {
      * the instance the save path sees - identity comparison there silently did nothing, and a
      * deleted profile reappeared on the next render.
      */
+    /**
+     * Pick this profile's theme, or the app's.
+     *
+     * <p>A list, not a wheel: there are at most a dozen schemes and the user already knows
+     * their names from the colour scheme page. The first entry is "follow the app", which is
+     * what a profile without a choice means.
+     */
+    private void chooseScheme(int current, final java.util.function.IntConsumer onPick) {
+        final java.util.List<String> names = new java.util.ArrayList<>();
+        final java.util.List<Integer> values = new java.util.ArrayList<>();
+
+        names.add(AppStrings.s(R.string.i18n_0423));
+        values.add(-1);
+
+        java.util.List<String> all = host.schemeNames();
+        for (int i = 0; i < all.size(); i++) {
+            names.add(all.get(i));
+            values.add(i);
+        }
+
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        final android.app.Dialog[] dialog = new android.app.Dialog[1];
+
+        int checked = Math.max(0, values.indexOf(current));
+        for (int i = 0; i < names.size(); i++) {
+            final int value = values.get(i);
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(ui.dp(Theme.S3), ui.dp(Theme.S4), ui.dp(Theme.S3), ui.dp(Theme.S4));
+            row.setBackground(i == checked ? ui.selectedItem() : ui.touchable());
+            row.setClickable(true);
+
+            TextView t = new TextView(activity);
+            t.setText(names.get(i));
+            t.setTextColor(ui.TEXT);
+            t.setTextSize(Theme.T_TITLE);
+            t.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(t);
+            if (i == checked) row.addView(Chrome.icon(activity, "check", 16, false, null));
+
+            row.setOnClickListener(v -> {
+                if (dialog[0] != null) dialog[0].dismiss();
+                onPick.accept(value);
+            });
+            box.addView(row);
+        }
+
+        ScrollView sv = new ScrollView(activity);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(box);
+
+        dialog[0] = Dialog.sheet(activity, AppStrings.s(R.string.i18n_0422), sv, true);
+        dialog[0].show();
+        Dialog.fitHeight(activity, dialog[0], 0.7f);
+    }
+
+    /** A face's display name, for the row's value line. */
+    private String labelOfFace(int which, String id, String fallback) {
+        java.util.List<Fonts.Face> catalogue = which == 0 ? Fonts.catalog(activity)
+                : which == 1 ? Fonts.hangulCatalog(activity) : Fonts.cjkCatalog(activity);
+        for (Fonts.Face f : catalogue) {
+            if (f.id.equals(id)) return f.label;
+        }
+        return id;
+    }
+
     private void editProfile(final int index, final boolean isNew) {
         java.util.List<Profiles.Profile> current = host.profiles();
         if (!isNew && (index < 0 || index >= current.size())) return;
@@ -178,6 +396,10 @@ final class SettingsProfilesPage extends SettingsPage {
         // The icon is picked, not typed, so it lives in a mutable holder rather than in an
         // EditText: the dialog reads it when Save is pressed, exactly like the fields.
         final String[] icon = {existing.icon == null ? "" : existing.icon};
+
+        // -1 means "follow the app", which is what a profile written before this field means.
+        // Held separately from the profile object, like the icon, and read on save.
+        final int[] scheme = {existing.scheme};
 
         box.addView(ui.label(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0230)));
         box.addView(name);
@@ -228,6 +450,22 @@ final class SettingsProfilesPage extends SettingsPage {
                     repaintIcon.run();
                 }));
 
+        // ---- appearance overrides -------------------------------------------
+        //
+        // Ten rows, one per setting, each reading "follow the app" until it is changed. This
+        // is settings.json's per-profile block: a profile can change one thing and leave the
+        // rest alone, which is what makes it useful for an ssh session that wants its own
+        // palette and font without becoming a second app.
+        final int[] look = {
+                scheme[0], existing.fontSizeDp, existing.majorColor, existing.cursorStyle,
+                existing.cursorColor, existing.cursorBlink, existing.cursorBlinkMs,
+                existing.retro,
+        };
+        final String[] faces = {
+                existing.fontFamily, existing.hangulFamily, existing.cjkFamily,
+        };
+        new ProfileLookEditor(this).build(box, look, faces);
+
         box.addView(ui.label(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0234)));
         box.addView(dir);
         box.addView(ui.label(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0235)));
@@ -250,7 +488,20 @@ final class SettingsProfilesPage extends SettingsPage {
                             dir.getText().toString().trim(),
                             shell.getText().toString().trim(),
                             command.getText().toString().trim(),
-                            icon[0]);
+                            icon[0], look[0]);
+                    // The look: eight ints and three face ids, written from the same holders
+                    // the rows edit. A new profile starts with the sentinels (follow the app),
+                    // which is what an "unset" looks like on disk.
+                    p.fontSizeDp = look[1];
+                    p.majorColor = look[2];
+                    p.cursorStyle = look[3];
+                    p.cursorColor = look[4];
+                    p.cursorBlink = look[5];
+                    p.cursorBlinkMs = look[6];
+                    p.retro = look[7];
+                    p.fontFamily = faces[0];
+                    p.hangulFamily = faces[1];
+                    p.cjkFamily = faces[2];
                     java.util.List<Profiles.Profile> list = host.profiles();
                     if (isNew || index >= list.size()) {
                         list.add(p);

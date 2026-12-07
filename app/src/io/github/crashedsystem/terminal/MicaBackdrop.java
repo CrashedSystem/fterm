@@ -83,7 +83,11 @@ final class MicaBackdrop extends FrameLayout {
      */
     static GradientDrawable commanding(boolean oled) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(oled ? 0x0AFFFFFF : 0x0DFFFFFF);
+        // A step of the major colour. It used to be a 5% white overlay, which is WinUI's
+        // answer and is why the bars stayed grey: 5% white over a chosen hue withholds the hue
+        // from the two surfaces that frame the screen. An opaque step keeps them related to the
+        // colour the user picked and still distinct from the pane between them.
+        d.setColor(oled ? 0xff0a0a0a : Theme.barFill());
         return d;
     }
 }

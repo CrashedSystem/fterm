@@ -63,7 +63,7 @@ final class SettingsSchemeImport {
 
         TextView fromFile = new TextView(mActivity);
         fromFile.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0255));
-        fromFile.setTextColor(mUi.ACCENT);
+        fromFile.setTextColor(mUi.accent());
         fromFile.setTextSize(Theme.T_BODY_SMALL);
         fromFile.setPadding(0, mUi.dp(12), 0, mUi.dp(12));
         fromFile.setBackground(mUi.touchable());

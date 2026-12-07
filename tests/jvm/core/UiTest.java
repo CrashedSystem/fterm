@@ -81,8 +81,20 @@ public class UiTest {
         // The key bar and the tab close box must use the scheme's colours, not literals.
         // The custom-editable slot means the palette is a function of (index, slots), so the
         // one-argument forms being gone is itself the assertion that prefs are respected.
-        check(src.contains("Schemes.colors(mScheme, mCustom)"),
-                "chrome follows the active scheme, custom slots included");
+        // The palette is now a function of (scheme, slots) where the scheme may be a profile's,
+        // so the call moved behind TabScheme. Both halves are still asserted: the slots are
+        // passed, and the one-argument forms are still gone.
+        String tabScheme = new String(java.nio.file.Files.readAllBytes(
+                java.nio.file.Paths.get("app/src/io/github/crashedsystem/terminal/TabScheme.java")),
+                "UTF-8");
+        check(src.contains("TabScheme.of(") && src.contains("TabScheme.slots("),
+                "the palette is asked for by tab, not by the activity's field");
+        check(tabScheme.contains("profile.scheme"),
+                "a profile's own scheme is honoured");
+        check(tabScheme.contains("clampScheme("),
+                "and clamped against the custom schemes that exist");
+        check(!src.contains("Schemes.colors(mScheme)"),
+                "no call site ignores the custom slots");
         check(src.contains("Schemes.isOled(mScheme, mCustom)"), "and OLED gets true black");
         check(!src.contains("Schemes.colors(mScheme)"),
                 "no call site ignores the custom slots");

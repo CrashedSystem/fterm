@@ -51,6 +51,9 @@ final class Chrome {
 
         /** Open the find bar over the terminal. */
         void find();
+
+        /** The activity's store, for the default profile's name. */
+        Prefs prefs();
     }
 
     /** One palette entry: the label shown, and the action it carries. */
@@ -85,17 +88,10 @@ final class Chrome {
      * same row. What the new name means to the tab is the caller's business.
      */
     static void renameTab(Activity activity, String current, final NameInput apply) {
-        final EditText input = new EditText(activity);
-        input.setText(current);
-        input.setSingleLine(true);
-        input.setSelectAllOnFocus(true);
-        new android.app.AlertDialog.Builder(activity)
-                .setTitle(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0056))
-                .setView(input)
-                .setPositiveButton(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0057), (d, w) ->
-                        apply.onName(input.getText().toString().trim()))
-                .setNegativeButton(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0058), null)
-                .show();
+        // The app's own prompt, not an AlertDialog: this was the last platform dialog in the
+        // chrome, and over Mica its OneUI card read as a prompt from another app.
+        Dialog.prompt(activity, AppStrings.s(R.string.i18n_0056), current, null, false, null,
+                AppStrings.s(R.string.i18n_0424), null, apply::onName);
     }
 
     /** Re-apply the palette's window size after the window changed (rotation, DeX resize). */
@@ -468,7 +464,8 @@ final class Chrome {
         text.setLayoutParams(new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView name = new TextView(mActivity);
-        name.setText(profile == null ? Profiles.DEFAULT_NAME
+        name.setText(profile == null ? Profiles.defaultName(mCommands.prefs().defaultProfileName(),
+                mCommands.prefs().startShell())
                 : profile == MANAGE ? AppStrings.s(R.string.profiles_manage)
                 : profile.name.isEmpty() ? AppStrings.s(R.string.profile_unnamed) : profile.name);
         name.setTextColor(TEXT);
@@ -476,7 +473,11 @@ final class Chrome {
         UiFont.apply(name, true);
         text.addView(name);
         TextView sub = new TextView(mActivity);
-        sub.setText(profile == null ? "Termux · bash -l"
+        // The default row's second line is what "+" will actually do: the configured shell and
+        // directory, or the daemon's own when neither is set. It was the literal "Termux ·
+        // bash -l", so the row kept saying bash after the shell had been changed to zsh - the
+        // one row whose job is to answer "what does + open" answered with a constant.
+        sub.setText(profile == null ? defaultProfileLine()
                 : profile == MANAGE ? AppStrings.s(R.string.profile_edit_used_by_tabs)
                 : profile.subtitle().isEmpty() ? AppStrings.s(R.string.profile_default_shell) : profile.subtitle());
         sub.setTextColor(HINT);
@@ -485,6 +486,24 @@ final class Chrome {
         row.addView(text);
 
         return row;
+    }
+
+    /**
+     * What the default profile will open: the shell, and the directory if one is set.
+     *
+     * <p>Built from the same preferences {@link MainActivity#openSession} reads, so the row
+     * cannot describe something the tab will not do.
+     */
+    private String defaultProfileLine() {
+        Prefs prefs = mCommands.prefs();
+        String shell = prefs.startShell();
+        String dir = prefs.startDir();
+        String base = shell.isEmpty()
+                ? AppStrings.s(R.string.i18n_0315)
+                : new java.io.File(shell).getName();
+        if (dir.isEmpty()) return base;
+        String home = "/data/data/com.termux/files/home";
+        return base + "  \u00b7  " + (dir.startsWith(home) ? "~" + dir.substring(home.length()) : dir);
     }
 
     /** Glyph, name, and the shortcut in its own right-aligned column. */
@@ -557,7 +576,7 @@ final class Chrome {
         final int TRACK_W = 36, TRACK_H = 20, THUMB = 16;
         final boolean[] state = {checked};
 
-        android.widget.ImageView v = new android.widget.ImageView(context);
+        final android.widget.ImageView v = new android.widget.ImageView(context);
         final android.graphics.drawable.GradientDrawable track =
                 new android.graphics.drawable.GradientDrawable();
         final android.graphics.drawable.GradientDrawable thumb =
@@ -574,30 +593,69 @@ final class Chrome {
         v.setClickable(true);
         v.setFocusable(false);
 
-        final Runnable paint = new Runnable() {
-            @Override public void run() {
-                boolean onState = state[0];
-                track.setColor(onState ? ACCENT : 0xff3a3f47);
-                // A layer-list is what puts the thumb on the track; a GradientDrawable alone
-                // cannot hold a child.
-                android.graphics.drawable.LayerDrawable layers =
-                        new android.graphics.drawable.LayerDrawable(
-                                new android.graphics.drawable.Drawable[]{track, thumb});
-                int thumbSize = dp(context, THUMB);
-                int top = (h - thumbSize) / 2;
-                int left = onState ? w - thumbSize - pad : pad;
-                layers.setLayerInset(1, left, top, w - left - thumbSize, top);
-                v.setImageDrawable(layers);
-            }
-        };
-        paint.run();
+        // The thumb's travel is animated by moving the layer's inset, not the view: the view
+        // is the whole switch and has to stay put. A ValueAnimator from 0 to 1 drives both the
+        // position and the track's colour between the two states, so a flip of the switch is
+        // one continuous movement instead of a jump followed by a colour.
+        final float[] progress = {checked ? 1f : 0f};
+        final int thumbSize = dp(context, THUMB);
+        final int top = (h - thumbSize) / 2;
+
+        final android.animation.ValueAnimator anim =
+                android.animation.ValueAnimator.ofFloat(0f, 1f);
+        anim.setDuration(Motion.DURATION_STATE);
+        anim.setInterpolator(Motion.STANDARD);
+        anim.addUpdateListener(a -> {
+            progress[0] = (float) a.getAnimatedValue();
+            paintToggle(context, v, track, thumb, w, h, pad, thumbSize, top, progress[0]);
+        });
+
+        paintToggle(context, v, track, thumb, w, h, pad, thumbSize, top, progress[0]);
 
         v.setOnClickListener(x -> {
             state[0] = !state[0];
-            paint.run();
+            anim.cancel();
+            // From the current position, so a double tap reverses mid-travel rather than
+            // restarting from the far end.
+            anim.setFloatValues(progress[0], state[0] ? 1f : 0f);
+            anim.start();
             on.on(state[0]);
         });
         return v;
+    }
+
+    /**
+     * Paint a toggle at {@code t} between off (0) and on (1).
+     *
+     * <p>The track's colour is blended between the two states rather than switched at the
+     * half-way point: a toggle that turns blue only when the thumb arrives looks like two
+     * independent things changing, and the colour is most of the signal.
+     */
+    private static void paintToggle(Context context, android.widget.ImageView v,
+                                    android.graphics.drawable.GradientDrawable track,
+                                    android.graphics.drawable.GradientDrawable thumb,
+                                    int w, int h, int pad, int thumbSize, int top, float t) {
+        final int off = 0xff3a3f47;
+        final int onColor = ACCENT();
+        int blended = (blend(off, onColor, t, 16) << 16)
+                | (blend(off, onColor, t, 8) << 8)
+                | blend(off, onColor, t, 0);
+        track.setColor(0xff000000 | blended);
+
+        android.graphics.drawable.LayerDrawable layers =
+                new android.graphics.drawable.LayerDrawable(
+                        new android.graphics.drawable.Drawable[]{track, thumb});
+        int travel = w - thumbSize - 2 * pad;
+        int left = pad + Math.round(travel * t);
+        layers.setLayerInset(1, left, top, w - left - thumbSize, top);
+        v.setImageDrawable(layers);
+    }
+
+    /** One colour channel of {@code from} moved toward {@code to} by {@code t}. */
+    private static int blend(int from, int to, float t, int shift) {
+        int a = (from >> shift) & 0xff;
+        int b = (to >> shift) & 0xff;
+        return Math.round(a + (b - a) * Math.max(0f, Math.min(1f, t)));
     }
 
     interface OnToggle {
@@ -639,8 +697,8 @@ final class Chrome {
     private static final int TEXT = Theme.TEXT;
     private static final int HINT = Theme.TEXT_DIM;
     private static final int HAIRLINE = Theme.HAIRLINE;
-    /** The single saturated colour in the chrome; see {@link Theme#ACCENT}. */
-    static final int ACCENT = Theme.ACCENT;
+    /** The single saturated colour in the chrome; see {@link Theme#accent()}. */
+    static int ACCENT() { return Theme.accent(); }
 
     /**
      * A chrome glyph drawn as line art.

@@ -1,16 +1,20 @@
 package com.termux.terminal;
 
+import static com.termux.terminal.Protocol.C_CLOSE;
 import static com.termux.terminal.Protocol.C_FONT_FETCH;
 import static com.termux.terminal.Protocol.C_FONT_GET;
 import static com.termux.terminal.Protocol.C_FONT_LIST;
 import static com.termux.terminal.Protocol.C_HELLO;
+import static com.termux.terminal.Protocol.C_OPEN;
 import static com.termux.terminal.Protocol.C_SYNC;
+import static com.termux.terminal.Protocol.E_SPAWN;
 import static com.termux.terminal.Protocol.MAX_FRAME;
 import static com.termux.terminal.Protocol.S_ERROR;
 import static com.termux.terminal.Protocol.S_FONT_DATA;
 import static com.termux.terminal.Protocol.S_FONT_FETCHED;
 import static com.termux.terminal.Protocol.S_FONT_LIST;
 import static com.termux.terminal.Protocol.S_HELLO_OK;
+import static com.termux.terminal.Protocol.S_OPENED;
 import static com.termux.terminal.Protocol.S_SYNCED;
 
 import java.io.BufferedInputStream;
@@ -95,6 +99,83 @@ public final class DaemonClient {
                 s.close();
             } catch (IOException ignored) {
             }
+        }
+    }
+
+    /**
+     * Whether the daemon will open a session with this shell.
+     *
+     * <p>The app cannot answer this itself: Termux's prefix is {@code 0700} and owned by
+     * Termux, so {@code File.canExecute()} is false for bash from inside this sandbox. The
+     * daemon runs there and validates the path on open, so the answer is "did the open get an
+     * error".
+     *
+     * <p>A fresh session id is used and the socket is closed without telling the daemon to
+     * keep anything: an accepted shell is a real pty that would otherwise be left running, so
+     * the close frame is sent on the way out. The caller only needs the boolean.
+     *
+     * @throws Failure on anything that is not an answer - a bad token, a dead daemon - so the
+     *                caller can tell "this shell is missing" from "the probe did not run"
+     */
+    public static void probeShell(String host, int port, String token, String shell,
+                                  int timeoutMs) throws Failure {
+        Socket s = new Socket();
+        try {
+            s.setTcpNoDelay(true);
+            s.connect(new InetSocketAddress(host, port), timeoutMs);
+            s.setSoTimeout(timeoutMs);
+            OutputStream out = s.getOutputStream();
+            DataInputStream in = new DataInputStream(
+                    new BufferedInputStream(s.getInputStream(), 4096));
+            hello(out, in, token);
+
+            // A session id outside the range a real tab would use, so a probe that somehow
+            // leaks cannot be mistaken for one.
+            int sid = 0x7ffe;
+            byte[] sh = shell == null ? new byte[0]
+                    : shell.getBytes(StandardCharsets.UTF_8);
+            byte[] b = new byte[6 + 2 + sh.length + 2];
+            Protocol.putShort(b, 0, sid);
+            Protocol.putShort(b, 2, 80);
+            Protocol.putShort(b, 4, 24);
+            Protocol.putShort(b, 6, sh.length);
+            System.arraycopy(sh, 0, b, 8, sh.length);
+            Protocol.putShort(b, 8 + sh.length, 0);
+            send(out, C_OPEN, b);
+
+            while (true) {
+                int type = in.readUnsignedByte();
+                int len = Protocol.readInt(in);
+                if (len < 0 || len > (1 << 20)) throw new Failure(
+                        io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0001));
+                byte[] p = new byte[len];
+                in.readFully(p);
+                if (type == S_OPENED) {
+                    // Accepted. Tell the daemon not to keep it, then answer.
+                    byte[] close = new byte[2];
+                    Protocol.putShort(close, 0, sid);
+                    send(out, C_CLOSE, close);
+                    return;
+                }
+                if (type == S_ERROR) {
+                    int code = p.length >= 1 ? (p[0] & 0xff) : 0;
+                    int msgLen = p.length >= 3 ? Protocol.readShort(p, 1) : 0;
+                    String msg = msgLen > 0 && 3 + msgLen <= p.length
+                            ? new String(p, 3, msgLen, StandardCharsets.UTF_8) : "";
+                    // E_SPAWN is the answer "this shell does not run". The daemon used to
+                    // substitute its default and report success, which is why every candidate
+                    // looked installed; it now refuses a named shell it cannot run. Anything
+                    // else here is a probe that could not be made, and the caller treats it
+                    // as a no.
+                    throw new Failure(code == E_SPAWN
+                            ? "spawn failed: " + msg
+                            : io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0020) + code);
+                }
+            }
+        } catch (IOException e) {
+            throw new Failure(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0004) + e.getMessage());
+        } finally {
+            close(s);
         }
     }
 

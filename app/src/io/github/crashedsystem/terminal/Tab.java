@@ -24,6 +24,7 @@ final class Tab {
     TextView closeBox;
     /** The plate, title and close box as one object; see TabStrip. */
     TabStrip.Chip chipView;
+    /** Seeded by the activity from the default profile's name, then the shell's OSC title. */
     String title = Profiles.DEFAULT_NAME;
     /** Set once the user renames the tab; the shell's OSC title stops winning. */
     boolean userTitled;

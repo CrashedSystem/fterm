@@ -70,6 +70,36 @@ final class SettingsHost implements SettingsSheet.Host {
         a.applyScheme(a.mScheme);
     }
 
+    @Override public Prefs prefs() { return a.mPrefs; }
+
+    @Override public void onDefaultProfileName(String name) {
+        a.mPrefs.setDefaultProfileName(name);
+        // Chips already on screen carry the old name; the strip is rebuilt from titles, so a
+        // repaint is enough. Sessions keep their own title until the shell prints a new one.
+        a.repaintChrome();
+    }
+
+    @Override public java.util.List<String> schemeNames() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (int i = 0; i < Schemes.CUSTOM_INDEX + a.mCustoms.size(); i++) {
+            out.add(Schemes.nameOf(i, a.mCustoms));
+        }
+        return out;
+    }
+
+    @Override public void onDefaultProfile(String name) { a.mPrefs.setDefaultProfile(name); }
+
+    @Override public int majorColor() { return a.mPrefs.majorColor(); }
+
+    @Override public void onMajorColor(int color) {
+        a.mPrefs.setMajorColor(color);
+        // Theme is a static derived from the choice, so it has to be re-applied before the
+        // repaint - every getter below changes its answer once this has run.
+        Theme.apply(color);
+        a.applyScheme(a.mScheme);
+        a.repaintChrome();
+    }
+
     @Override public int cursorStyle() { return a.mPrefs.cursorStyle(); }
     @Override public void onCursorStyle(int style) {
         a.mPrefs.setCursorStyle(style);
@@ -113,7 +143,12 @@ final class SettingsHost implements SettingsSheet.Host {
     @Override public void onStartDir(String dir) { a.mPrefs.setStartDir(dir); }
 
     @Override public String startShell() { return a.mPrefs.startShell(); }
-    @Override public void onStartShell(String shell) { a.mPrefs.setStartShell(shell); }
+    @Override public void onStartShell(String shell) {
+        a.mPrefs.setStartShell(shell);
+        // The default profile's name follows its shell, so tabs still carrying the generated
+        // name are retitled - otherwise the strip says bash while "+" opens zsh.
+        a.retitleDefaultTabs();
+    }
 
     @Override public int[] customSlots() { return a.mCustom; }
 

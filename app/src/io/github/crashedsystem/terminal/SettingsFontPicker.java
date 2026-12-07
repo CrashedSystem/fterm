@@ -59,24 +59,7 @@ final class SettingsFontPicker {
         // button. An AlertDialog has three buttons and they are already spent on rescan/close;
         // more importantly, "how do I get a font in here" is the question the list itself
         // should answer, in the place the new font will appear.
-        LinearLayout install = new LinearLayout(mActivity);
-        install.setOrientation(LinearLayout.HORIZONTAL);
-        install.setGravity(Gravity.CENTER_VERTICAL);
-        install.setPadding(mUi.dp(12), mUi.dp(12), mUi.dp(12), mUi.dp(12));
-        install.setBackground(mUi.touchable());
-        install.setClickable(true);
-        install.addView(Chrome.icon(mActivity, "folder", 18, false, null));
-        TextView installLabel = new TextView(mActivity);
-        installLabel.setText(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0173));
-        installLabel.setTextColor(mUi.ACCENT);
-        installLabel.setTextSize(Theme.T_BODY_SMALL);
-        installLabel.setPadding(mUi.dp(10), 0, 0, 0);
-        install.addView(installLabel);
-        install.setOnClickListener(v -> {
-            if (holder[0] != null) holder[0].dismiss();
-            new SettingsFontInstall(this).show();
-        });
-        box.addView(install);
+        box.addView(installRow(holder));
         box.addView(mUi.hairline(mUi.dp(12), mUi.dp(0)));
 
         for (int i = 0; i < faces.size(); i++) {
@@ -101,7 +84,7 @@ final class SettingsFontPicker {
             TextView name = new TextView(mActivity);
             name.setText(f.label);
             name.setTextSize(Theme.T_SUB);
-            name.setTextColor(f.id.equals(current) ? mUi.ACCENT : mUi.HINT);
+            name.setTextColor(f.id.equals(current) ? mUi.accent() : mUi.HINT);
             name.setPadding(0, 0, mUi.dp(10), 0);
             row.addView(name);
 
@@ -182,6 +165,33 @@ final class SettingsFontPicker {
     }
 
     /**
+     * The "install a font" row: a folder glyph, a label, and the importer.
+     *
+     * <p>One builder for both pickers, because the two used to be written out separately and
+     * they drifted - the Latin list had this row and the Korean and CJK lists did not.
+     */
+    private LinearLayout installRow(final android.app.AlertDialog[] holder) {
+        LinearLayout row = new LinearLayout(mActivity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(mUi.dp(12), mUi.dp(12), mUi.dp(12), mUi.dp(12));
+        row.setBackground(mUi.touchable());
+        row.setClickable(true);
+        row.addView(Chrome.icon(mActivity, "folder", 18, false, null));
+        TextView label = new TextView(mActivity);
+        label.setText(AppStrings.s(R.string.i18n_0173));
+        label.setTextColor(mUi.accent());
+        label.setTextSize(Theme.T_BODY_SMALL);
+        label.setPadding(mUi.dp(10), 0, 0, 0);
+        row.addView(label);
+        row.setOnClickListener(v -> {
+            if (holder[0] != null) holder[0].dismiss();
+            new SettingsFontInstall(this).show();
+        });
+        return row;
+    }
+
+    /**
      * Pick the face for one script.
      *
      * <p>Korean and CJK are the same dialog three times over - a row per face, a sample in
@@ -201,6 +211,14 @@ final class SettingsFontPicker {
         box.setPadding(mUi.dp(8), mUi.dp(4), mUi.dp(8), 0);
 
         final android.app.AlertDialog[] holder = new android.app.AlertDialog[1];
+
+        // The install row is first, not last. Appended, it sat below every face in a list with
+        // its own fixed height, so on a device with ten fonts it was outside the visible area
+        // and the picker looked like it had no way to add one - which is exactly how it was
+        // reported, twice. chooseFont has it at the top for the same reason.
+        LinearLayout addRow = installRow(holder);
+        box.addView(addRow);
+        box.addView(mUi.hairline(mUi.dp(12), mUi.dp(0)));
 
         for (int i = 0; i < faces.size(); i++) {
             final Fonts.Face f = faces.get(i);
@@ -226,7 +244,7 @@ final class SettingsFontPicker {
             TextView name = new TextView(mActivity);
             name.setText(script.label.apply(f));
             name.setTextSize(Theme.T_SUB);
-            name.setTextColor(f.id.equals(current) ? mUi.ACCENT : mUi.HINT);
+            name.setTextColor(f.id.equals(current) ? mUi.accent() : mUi.HINT);
             name.setPadding(0, 0, mUi.dp(10), 0);
             row.addView(name);
 
@@ -255,8 +273,6 @@ final class SettingsFontPicker {
                     mSheet.render();
                     chooseScript(script);
                 })
-                .setNeutralButton(AppStrings.s(R.string.i18n_0180),
-                        (d, w) -> new SettingsFontInstall(this).show())
                 .setNegativeButton(AppStrings.s(R.string.i18n_0029), null)
                 .create();
         holder[0].show();

@@ -689,6 +689,18 @@ mod tests {
     }
 
     #[test]
+    fn a_requested_shell_that_does_not_exist_is_not_silently_replaced() {
+        // The daemon no longer substitutes its default when a client names a shell it cannot
+        // run - see daemon::open_session. What this pins is the rule underneath: a path that
+        // fails validation answers None, so the caller has something to decide on.
+        assert!(resolve_shell("/data/data/com.termux/files/usr/bin/definitely-not-a-shell")
+                .is_none());
+        // An empty request is different: it means "the daemon's choice", and the daemon is
+        // still allowed to fall back for it.
+        assert!(resolve_shell("").is_none());
+    }
+
+    #[test]
     fn a_missing_directory_falls_back_to_home() {
         assert_eq!(resolve_cwd("/nonexistent/dir/xyz"), home());
         assert_eq!(resolve_cwd(""), home());

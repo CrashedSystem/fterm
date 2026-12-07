@@ -181,24 +181,40 @@ final class TabStrip {
         //
         // The accent rule along the bottom edge stays in every case, because a coloured or
         // active tab must still answer "which one am I looking at".
-        int fill = tabColor != 0 ? tabColor
-                : active ? termBg : Theme.tabInactive(oled);
-        if (active && tabColor == 0) {
-            // An uncoloured active tab borrows the pane's colour; on a theme where that is
-            // the same as the bar's there is nothing to see, so it is lifted a hair.
+        // Active: the pane's own colour, so the tab and the shell are one surface - the whole
+        // point of WT's shape. An inactive tab is a step over the bar. A colour the user picked
+        // overrides the fill, because it is a mnemonic and has to be seen.
+        int fill;
+        if (tabColor != 0) {
+            fill = tabColor;
+        } else if (active) {
             fill = Theme.tabActive(oled);
+        } else {
+            fill = Theme.tabInactive(oled);
         }
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(fill);
-        // Top corners only. The bottom edge is the seam with the pane and must stay square.
-        d.setCornerRadii(new float[]{dp(CORNER_DP), dp(CORNER_DP),
+
+        GradientDrawable body = new GradientDrawable();
+        body.setColor(fill);
+        // Top corners only. The bottom edge is the seam with the pane and stays square.
+        body.setCornerRadii(new float[]{dp(CORNER_DP), dp(CORNER_DP),
                 dp(CORNER_DP), dp(CORNER_DP), 0, 0, 0, 0});
+
         if (active) {
-            // WT's 2dp accent at the foot of the active tab: the cue that survives when the
-            // tab is coloured, and the only thing that separates it from a coloured sibling.
-            d.setStroke(dp(2), Theme.ACCENT);
+            // WT's accent rule along the bottom edge. A layer rather than setStroke, which
+            // draws on all four sides and turned the active tab into a focus rectangle - the
+            // one shape a tab must not be, because a ring says "this has keyboard focus"
+            // everywhere else on the platform.
+            GradientDrawable rule = new GradientDrawable();
+            rule.setColor(Theme.accent());
+            android.graphics.drawable.LayerDrawable layers =
+                    new android.graphics.drawable.LayerDrawable(
+                            new android.graphics.drawable.Drawable[]{body, rule});
+            layers.setLayerGravity(1, Gravity.BOTTOM);
+            layers.setLayerHeight(1, Math.max(2, dp(2)));
+            chip.plate.setBackground(layers);
+        } else {
+            chip.plate.setBackground(body);
         }
-        chip.plate.setBackground(d);
 
         // The icon follows the title's weight: a bright title beside a dim mark reads as a
         // broken image, and the active tab is the one the eye is on. A plain tint is not
@@ -242,7 +258,7 @@ final class TabStrip {
             if (badge == null) {
                 ImageView bell = new ImageView(mActivity);
                 bell.setTag(BADGE_TAG);
-                bell.setImageDrawable(new Chrome.Glyph("alert", Theme.ACCENT));
+                bell.setImageDrawable(new Chrome.Glyph("alert", Theme.accent()));
                 bell.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 LinearLayout.LayoutParams blp =
                         new LinearLayout.LayoutParams(dp(BADGE_DP), dp(BADGE_DP));

@@ -19,8 +19,15 @@ final class SettingsStartPage extends SettingsPage {
     void build(LinearLayout col) {
         LinearLayout card = ui.card(col);
 
-        card.addView(ui.valueRow(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0308), io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0309),
-                Profiles.DEFAULT_NAME, null, false));
+        // The profile row was display-only: onClick was null, and valueRow makes a null row
+        // unclickable. So "the default profile" was the one setting on this page that could
+        // not be changed, from a page whose whole purpose is changing the defaults. It now
+        // leads to the profile editor - the place a default is actually chosen.
+        // A prompt that renames the default profile. It used to be a constant, so the row
+        // said "bash" and every fresh tab was "bash 1" even after the shell was changed to
+        // zsh - the name had nowhere to live. It is a preference now, and this is the row.
+        card.addView(ui.valueRow(AppStrings.s(R.string.i18n_0308), AppStrings.s(R.string.i18n_0309),
+                Profiles.defaultName(host.prefs().defaultProfileName(), host.prefs().startShell()), this::editDefaultProfileName, false));
         card.addView(ui.valueRow(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0310), io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0311),
                 host.startDir().isEmpty() ? io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0312) : host.startDir(),
                 this::editStartDir, false));
@@ -34,6 +41,17 @@ final class SettingsStartPage extends SettingsPage {
                 + io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0319));
     }
 
+    /** Rename the default profile; an empty name restores the built-in one. */
+    private void editDefaultProfileName() {
+        ui.prompt(AppStrings.s(R.string.i18n_0308),
+                host.prefs().defaultProfileName(), null,
+                AppStrings.s(R.string.i18n_0426),
+                v -> {
+                    host.onDefaultProfileName(v);
+                    render();
+                });
+    }
+
     private void editStartDir() {
         ui.prompt(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0310), host.startDir(), "/data/data/com.termux/files/home",
                 io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0320)
@@ -44,12 +62,17 @@ final class SettingsStartPage extends SettingsPage {
                 });
     }
 
+    /**
+     * Pick the shell from what is installed.
+     *
+     * <p>Not a text field: the value is an absolute path under Termux's prefix, and a user who
+     * wants zsh should not have to type it. A wrong path is silent - the daemon falls back to
+     * its default - which made the old field look broken rather than strict.
+     */
     private void editStartShell() {
-        ui.prompt(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0313), host.startShell(), "/data/data/com.termux/files/usr/bin/bash",
-                io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0322),
-                v -> {
-                    host.onStartShell(v);
-                    render();
-                });
+        ShellPicker.pick(activity, ui, sheet.prefs(), host, host.startShell(), v -> {
+            host.onStartShell(v);
+            render();
+        });
     }
 }

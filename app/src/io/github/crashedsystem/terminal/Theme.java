@@ -21,7 +21,32 @@ import android.util.TypedValue;
  */
 final class Theme {
 
+    /**
+     * The user's major colour: one value the whole chrome is derived from.
+     *
+     * <p>A static field rather than a parameter passed to thirty call sites, because every
+     * surface in the app asks for its colour through this class and threading the choice
+     * through all of them would make each one carry a value none of them own. It is set once
+     * at launch and on change; nothing reads it before {@link #apply} has run.
+     */
+    private static int sMajor = Palette.DEFAULT;
+
     private Theme() {}
+
+    /**
+     * Adopt a major colour.
+     *
+     * <p>Callers must repaint: every getter below changes its answer, and nothing in this class
+     * holds a view.
+     */
+    static void apply(int major) {
+        sMajor = major == 0 ? Palette.DEFAULT : major;
+    }
+
+    /** The colour everything is derived from. */
+    static int major() {
+        return sMajor;
+    }
 
     // ------------------------------------------------------------------ surfaces
 
@@ -34,16 +59,16 @@ final class Theme {
      * the pane and the chrome read as two different screens.
      */
     static int micaBase(boolean oled) {
-        return oled ? 0xff000000 : 0xff17191e;
+        return oled ? 0xff000000 : Palette.surface(sMajor);
     }
 
     /** The wash's top and bottom: a 3% gradient, barely visible by design. */
     static int micaTop(boolean oled) {
-        return oled ? 0xff0b0b0b : 0xff1c1f26;
+        return oled ? 0xff0b0b0b : Palette.surfaceTop(sMajor);
     }
 
     static int micaBottom(boolean oled) {
-        return oled ? 0xff050505 : 0xff13151a;
+        return oled ? 0xff050505 : Palette.surfaceBottom(sMajor);
     }
 
     /** A page or pane surface: Mica's base, one step up. */
@@ -51,14 +76,29 @@ final class Theme {
         return micaBase(oled);
     }
 
-    /** The tab bar: the commanding layer, a translucent lift over the base. */
+    /** The tab bar's fill: the surface lifted, opaque. */
     static int bar(boolean oled) {
-        return 0x00000000;
+        return oled ? 0xff000000 : barFill();
     }
 
-    /** The key bar: the commanding layer again, on the opposite edge. */
+    /**
+     * The commanding layer's colour: one step over the page, opaque.
+     *
+     * <p>Opaque because two translucent layers over the wash are a difference of two or three
+     * values - the bars read as part of the backdrop rather than as rows above and below the
+     * pane. A step of the same hue keeps the whole window one colour instead of a coloured
+     * centre between grey bars.
+     */
+    static int barFill() {
+        // +5%, not +2%. Two percent is six 8-bit steps: measurable, and invisible on a phone
+        // outdoors. The bars have to read as rows of the window rather than as an unfilled
+        // area, and this is the smallest step that does that on every major colour.
+        return Palette.lift(Palette.surface(sMajor), 0.05f);
+    }
+
+    /** The key bar: the same commanding layer as the tab bar, on the opposite edge. */
     static int keys(boolean oled) {
-        return 0x00000000;
+        return oled ? 0xff000000 : barFill();
     }
 
     /**
@@ -70,12 +110,15 @@ final class Theme {
      * lifted by one step - still obviously continuous with the terminal, still visible.
      */
     static int tabActive(boolean oled) {
-        return oled ? 0xff1a1a1a : 0xff23272f;
+        // +13%: a clear step over the bar at +5%, which is what makes the active tab read as
+        // raised rather than as a slightly different patch of the same row.
+        return oled ? 0xff1a1a1a : Palette.lift(Palette.surface(sMajor), 0.13f);
     }
 
     /** An inactive tab: the bar lifted just enough to read as a plate, not as a button. */
     static int tabInactive(boolean oled) {
-        return oled ? 0xff141414 : 0xff1b1e24;
+        // +9%: above the bar (+5%) so an inactive tab is a plate, below the active one (+13%).
+        return oled ? 0xff141414 : Palette.lift(Palette.surface(sMajor), 0.09f);
     }
 
     /**
@@ -91,7 +134,7 @@ final class Theme {
         float b = (color & 0xff) / 255f;
         // Rec. 709 coefficients, the same weighting Android's own contrast utilities use.
         float lum = 0.2126f * r + 0.7152f * g + 0.0722f * b;
-        return lum > 0.5f ? 0xff101216 : 0xffffffff;
+        return lum > 0.5f ? 0xff1a1a1a : 0xffffffff;
     }
 
     /**
@@ -102,12 +145,16 @@ final class Theme {
      * a grey sticker.
      */
     static int key(boolean oled) {
-        return oled ? 0x0FFFFFFF : 0x14FFFFFF;
+        // Derived from the major colour, not a white wash. A white overlay is what WinUI does
+        // and it is why the keys stayed grey while everything around them turned: 8% white
+        // over a green surface is a slightly-green grey, not a green key. The lift keeps the
+        // user's hue in the keys, which is the point of choosing one.
+        return oled ? 0x0FFFFFFF : Palette.lift(Palette.surface(sMajor), 0.075f);
     }
 
     /** A key under a finger: {@code ControlFillColorSecondary}, dark {@code #15FFFFFF}. */
     static int keyPressed(boolean oled) {
-        return oled ? 0x1FFFFFFF : 0x24FFFFFF;
+        return oled ? 0x1FFFFFFF : Palette.lift(Palette.surface(sMajor), 0.16f);
     }
 
     /** Floating surfaces: the dropdown, the palette, the settings sheet. */
@@ -157,7 +204,9 @@ final class Theme {
      * part of the window. This is the blue Windows Terminal itself uses, and it is the colour
      * the Mica guidance assumes when it says a backdrop should carry a single accent.
      */
-    static final int ACCENT = 0xff0078d4;
+    static int accent() {
+        return Palette.accent(sMajor);
+    }
 
     /**
      * The accent's hover and pressed shades, from the same WinUI ramp.
@@ -167,8 +216,24 @@ final class Theme {
      * states, which is what the app did, mixes the accent with whatever is behind it and
      * produces a different colour on every surface.
      */
-    static final int ACCENT_HOVER = 0xff5badff;
-    static final int ACCENT_PRESSED = 0xff005a9e;
+    static int accentHover() {
+        return Palette.accentHover(sMajor);
+    }
+
+    static int accentPressed() {
+        return Palette.accentPressed(sMajor);
+    }
+
+    /**
+     * A dialog's own surface: translucent, so the Mica behind it shows through.
+     *
+     * <p>Not a solid card. A dialog is the top layer of the same material, and painting it
+     * opaque made it look like a window from another app pasted over this one - the texture
+     * stopped at its edge.
+     */
+    static int dialogFill() {
+        return 0xE6202126;
+    }
 
     /**
      * The accent as a fill, so a latched control reads as "on" without a slab of blue.
@@ -177,7 +242,7 @@ final class Theme {
      * selection washes, where a tint is wanted rather than a shade.
      */
     static int accentSoft(int alpha) {
-        return (ACCENT & 0x00ffffff) | ((alpha & 0xff) << 24);
+        return (accent() & 0x00ffffff) | ((alpha & 0xff) << 24);
     }
 
     // ------------------------------------------------------------------ radii

@@ -113,6 +113,10 @@ final class SettingsAppearancePage extends SettingsPage {
                 () -> sheet.fonts().chooseHangulFont(), false));
         card.addView(ui.valueRow(AppStrings.s(R.string.i18n_0397), AppStrings.s(R.string.i18n_0398),
                 cjkLabel(), () -> sheet.fonts().chooseCjkFont(), false));
+        card.addView(ui.valueRow(AppStrings.s(R.string.i18n_0400), AppStrings.s(R.string.i18n_0386),
+                String.format("#%06X", (host.majorColor() == 0
+                        ? Palette.DEFAULT : host.majorColor()) & 0xffffff),
+                this::chooseMajorColor, false));
         card.addView(ui.valueRow(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0128), io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0129),
                 host.schemeName(), () -> open("schemes"), false));
         card.addView(ui.toggleCardRow(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0130), io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0131),
@@ -367,6 +371,86 @@ final class SettingsAppearancePage extends SettingsPage {
                 .setNegativeButton(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0058), null)
                 .setNeutralButton(io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0140), (d, w) -> {
                     host.onCursorColor(0);
+                    render();
+                })
+                .show();
+    }
+
+    /**
+     * Pick the major colour: a row of presets, a hex field, and the derived chrome underneath.
+     *
+     * <p>The preview is three swatches - window, tab and accent - rather than one. Picking a
+     * colour and only seeing it after closing the dialog is how a colour picker turns into
+     * guesswork; these three are what the choice actually produces.
+     */
+    private void chooseMajorColor() {
+        final int current = host.majorColor() == 0 ? Palette.DEFAULT : host.majorColor();
+
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0);
+
+        final LinearLayout preview = new LinearLayout(activity);
+        preview.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(44));
+        plp.bottomMargin = ui.dp(12);
+        preview.setLayoutParams(plp);
+        box.addView(preview);
+
+        final android.widget.EditText hex = new android.widget.EditText(activity);
+        hex.setText(String.format("#%06X", current & 0xffffff));
+        hex.setHint("#2E2E2E");
+        hex.setHintTextColor(ui.HINT);
+        hex.setSingleLine(true);
+        hex.setTextSize(Theme.T_LARGE);
+        hex.setTypeface(android.graphics.Typeface.MONOSPACE);
+        hex.setTextColor(ui.TEXT);
+        box.addView(hex);
+
+        final int[] picked = {current};
+
+        final Runnable paint = new Runnable() {
+            @Override public void run() {
+                preview.removeAllViews();
+                int[] tones = {
+                        Palette.surface(picked[0]),
+                        Palette.tabActive(picked[0]),
+                        Palette.accent(picked[0]),
+                };
+                float[] weights = {1.6f, 1f, 1f};
+                for (int i = 0; i < tones.length; i++) {
+                    View swatch = new View(activity);
+                    swatch.setBackground(Chrome.plate(activity, tones[i], Theme.R_XS));
+                    preview.addView(swatch, new LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.MATCH_PARENT, weights[i]));
+                }
+            }
+        };
+        paint.run();
+
+        hex.addTextChangedListener(new android.text.TextWatcher() {
+            public void afterTextChanged(android.text.Editable e) {
+                Integer c = SettingsUi.parseHex(e.toString());
+                if (c != null) {
+                    picked[0] = c;
+                    paint.run();
+                }
+            }
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b, int c) {}
+        });
+
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle(AppStrings.s(R.string.i18n_0400))
+                .setView(box)
+                .setPositiveButton(AppStrings.s(R.string.i18n_0057), (d, w) -> {
+                    host.onMajorColor(picked[0]);
+                    render();
+                })
+                .setNegativeButton(AppStrings.s(R.string.i18n_0058), null)
+                .setNeutralButton(AppStrings.s(R.string.i18n_0140), (d, w) -> {
+                    host.onMajorColor(0);   // the built-in neutral
                     render();
                 })
                 .show();

@@ -112,7 +112,20 @@ impl Daemon {
         shell_req: &str,
         cwd_req: &str,
     ) -> Result<SessionHandle, String> {
-        let shell = env::resolve_shell(shell_req).unwrap_or_else(|| self.shell.clone());
+        // A requested shell that cannot be run is an error, not a reason to start something
+        // else. This used to fall back to the daemon's default, which meant a client asking
+        // for zsh on a device without zsh got bash - and, because the open succeeded, had no
+        // way to tell. That silenced the app's shell picker: every candidate looked installed.
+        //
+        // The fallback still applies when nothing was requested, because an empty shell is
+        // how a client says "whatever you use by default".
+        let shell = match env::resolve_shell(shell_req) {
+            Some(s) => s,
+            None if !shell_req.is_empty() => {
+                return Err(format!("no such shell: {shell_req}"));
+            }
+            None => self.shell.clone(),
+        };
         let spec = SessionSpec {
             sid,
             cols,
