@@ -209,4 +209,30 @@ final class SettingsHost implements SettingsSheet.Host {
     @Override public String statusLine() {
         return a.mTabs.size() + io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0197) + a.mPrefs.host() + ":" + a.mPrefs.port();
     }
+
+    // ---- per-profile appearance ------------------------------------------------
+
+    @Override public Prefs prefs() { return a.mPrefs; }
+
+    @Override public int majorColor() { return a.mPrefs.majorColor(); }
+
+    @Override public void onMajorColor(int color) {
+        a.mPrefs.setMajorColor(color);
+        a.applyChrome();
+    }
+
+    @Override public java.util.List<String> schemeNames() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String n : Schemes.SCHEME_NAMES) out.add(n);
+        out.addAll(a.mCustoms.names());
+        return out;
+    }
+
+    @Override public String defaultProfileName() { return a.mPrefs.defaultProfileName(); }
+
+    @Override public void onDefaultProfileName(String name) { a.mPrefs.setDefaultProfileName(name); }
+
+    @Override public String defaultProfile() { return a.mPrefs.defaultProfile(); }
+
+    @Override public void onDefaultProfile(String name) { a.mPrefs.setDefaultProfile(name); }
 }

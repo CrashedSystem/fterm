@@ -128,7 +128,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         startSessions();
     }
 
-    private void applyChrome() {
+    void applyChrome() {
         Window w = getWindow();
         // From API 35 the bar colours are ignored and the app is drawn behind the bars, so
         // the layout insets itself instead. On 30+ the IME inset drives the bottom padding,

@@ -188,6 +188,33 @@ final class SettingsSheet {
 
         /** e.g. io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0303) */
         String statusLine();
+
+        // ---- per-profile appearance, and the two names that go with it ----------
+        //
+        // These were added with the profile look editor. They are on the host rather than
+        // reached through a Tab because a profile is edited before any tab exists: the
+        // editor writes what a future tab will read.
+
+        /** The activity's store, for the pages that read a setting one level down. */
+        Prefs prefs();
+
+        /** The window's major colour; 0 is the built-in neutral. */
+        int majorColor();
+
+        void onMajorColor(int color);
+
+        /** Display names of every scheme, built-in first, in scheme-index order. */
+        java.util.List<String> schemeNames();
+
+        /** What the "+" button names in the profiles list; empty means the built-in default. */
+        String defaultProfileName();
+
+        void onDefaultProfileName(String name);
+
+        /** The profile "+" opens, by name; empty means the built-in default. */
+        String defaultProfile();
+
+        void onDefaultProfile(String name);
     }
 
     /** Root navigation when null; otherwise the page key. */
