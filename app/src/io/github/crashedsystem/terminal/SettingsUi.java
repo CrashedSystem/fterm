@@ -354,6 +354,9 @@ final class SettingsUi {
         fill.setColor(accent ? ACCENT : CARD_HI);
         fill.setCornerRadius(dp(Theme.R_SM));
         b.setBackground(fill);
+        // A tap with no response is indistinguishable from a tap that missed, and on a phone
+        // the finger covers the button. The scale-down is the only feedback there is room for.
+        Motion.pressFeedback(b);
         b.setOnClickListener(v -> action.run());
         return b;
     }

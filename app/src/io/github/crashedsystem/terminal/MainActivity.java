@@ -628,6 +628,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         if (mMica != null) mMica.apply(Schemes.isOled(scheme, slots));
         if (mTopBar != null) mTopBar.setBackground(MicaBackdrop.commanding(Schemes.isOled(scheme, slots)));
         if (mKeyBar != null) mKeyBar.applyTheme(Schemes.isOled(scheme, slots));
+        Pane.applyScheme(mTermFrame, Schemes.isOled(scheme, slots));
     }
 
     /** dp -> px for a size given in dp. */
