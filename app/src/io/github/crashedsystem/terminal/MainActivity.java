@@ -1094,15 +1094,27 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
      * Back closed the whole app while the find bar was open - the two paths disagreed.
      */
     private void handleBack() {
-        if (mFind != null && mFind.isOpen()) {
-            mFind.hide();
-            return;
-        }
-        if (mPrefs.backIsEscape() && mActive != null && mActive.session != null) {
-            sendEscape("esc");
-            return;
-        }
-        finish();
+        // Layers innermost first; BackRouter stops at the first that consumes the press.
+        // Adding a surface (a picker, a page) means one more argument here, not another
+        // if-block that the API 33+ callback can be left out of - which is exactly how the
+        // find bar came to be skipped on current devices.
+        boolean consumed = BackRouter.route(
+                () -> {
+                    if (mSettings != null && mSettings.isOpen()) return false;  // sheet owns Back
+                    return false;
+                },
+                () -> {
+                    if (mFind != null && mFind.isOpen()) { mFind.hide(); return true; }
+                    return false;
+                },
+                () -> {
+                    if (mPrefs.backIsEscape() && mActive != null && mActive.session != null) {
+                        sendEscape("esc");
+                        return true;
+                    }
+                    return false;
+                });
+        if (!consumed) finish();
     }
 
     @SuppressWarnings("deprecation")

@@ -381,4 +381,9 @@ final class SettingsSheet {
         if (mBackground != null) mBackground.onActivityResult(requestCode, resultCode, data);
         if (mSchemeImport != null) mSchemeImport.onActivityResult(requestCode, resultCode, data);
     }
+
+    /** Whether the sheet is on screen; Back has to know before it decides to close the app. */
+    boolean isOpen() {
+        return mDialog != null && mDialog.isShowing();
+    }
 }
