@@ -249,6 +249,24 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
      * the daemon has none do we open a fresh one. That is the whole point of keeping the
      * PTY outside the app: closing the app must not end a build.
      */
+
+    /**
+     * What SessionRestore calls back into.
+     *
+     * <p>A field rather than an anonymous class at the call site: the restore runs from a
+     * posted block, and a field keeps the activity's line count honest for the one block that
+     * has to name four methods.
+     */
+    private final SessionRestore.Host mRestoreHost = new SessionRestore.Host() {
+        @Override public void add(int id, TabMetaStore.Meta meta) { addTab(id, null, meta); }
+        @Override public Tab find(int id) {
+            for (Tab t : mTabs) if (t.id == id) return t;
+            return null;
+        }
+        @Override public void activate(Tab tab) { MainActivity.this.activate(tab); }
+        @Override public void open(Tab tab) { openSession(tab, false); }
+    };
+
     private void startSessions() {
         final String token = mPrefs.token();
         if (token.isEmpty()) {
@@ -284,23 +302,12 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
                 // why the order matters: the socket connect is its own thread, so opening
                 // inside the tab loop made the second chip wait for the first connection,
                 // and activating afterwards showed one shell then swapped it for another.
-                SessionRestore.run(ids, mMeta, mPrefs.activeTab(), new SessionRestore.Host() {
-                    @Override public void add(int id, TabMetaStore.Meta meta) {
-                        addTab(id, null, meta);
-                    }
-                    @Override public Tab find(int id) {
-                        for (Tab t : mTabs) if (t.id == id) return t;
-                        return null;
-                    }
-                    @Override public void activate(Tab tab) { MainActivity.this.activate(tab); }
-                    @Override public void open(Tab tab) { openSession(tab, false); }
-                });
+                SessionRestore.run(ids, mMeta, mPrefs.activeTab(), mRestoreHost);
                 mMeta.prune(ids);   // an id the daemon dropped is a shell that exited
                 if (mTabs.isEmpty()) {
                     newTab(true);
                 } else {
                     showKeyboardSoon();
-                    if (mActive != null) mPrefs.setActiveTab(mActive.id);
                 }
                 // The terminal is on screen, so a shell exists or is about to: this is the
                 // first moment the notification and photo permissions mean anything.
@@ -623,12 +630,9 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     }
 
 
-    /** Repaint the window's own surfaces for a scheme, without touching the stored preference. */
+    /** Repaint the window's own surfaces for a scheme, without touching the preference. */
     private void repaintChrome(int scheme, int[] slots) {
-        if (mMica != null) mMica.apply(Schemes.isOled(scheme, slots));
-        if (mTopBar != null) mTopBar.setBackground(MicaBackdrop.commanding(Schemes.isOled(scheme, slots)));
-        if (mKeyBar != null) mKeyBar.applyTheme(Schemes.isOled(scheme, slots));
-        Pane.applyScheme(mTermFrame, Schemes.isOled(scheme, slots));
+        ChromeRepaint.paint(mMica, mTopBar, mKeyBar, mTermFrame, scheme, slots);
     }
 
     /** dp -> px for a size given in dp. */
@@ -753,9 +757,9 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
                 + TabLook.cjkFamily(tab, mPrefs);
     }
 
-    /** dp -> px at this device's density. */
+    /** dp -> px at this device's density, for the app's own size. */
     private int fontPx() {
-        return Math.max(8, Math.round(mFontDp * getResources().getDisplayMetrics().density));
+        return fontPx(mFontDp);
     }
 
     void applyFontSize(int dp) {
