@@ -308,12 +308,30 @@ final class SettingsSheet {
         root.setPadding(mUi.dp(14), mUi.dp(2), mUi.dp(14), 0);
         root.addView(header());
 
-        ScrollView sv = new ScrollView(mActivity);
-        sv.setVerticalScrollBarEnabled(false);
-        sv.setClipToPadding(false);
-        sv.addView(body());
-        root.addView(sv, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        if (DialogSize.sideBySide(mActivity)) {
+            // Two columns: where you are on the left, what you are changing on the right.
+            // Only on a wide window - on a phone the sidebar would leave too little for the
+            // page, so it stays one column and Back is the way up.
+            LinearLayout row = new LinearLayout(mActivity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.addView(sidebar(), new LinearLayout.LayoutParams(
+                    mUi.dp(210), ViewGroup.LayoutParams.MATCH_PARENT));
+            ScrollView sv = new ScrollView(mActivity);
+            sv.setVerticalScrollBarEnabled(false);
+            sv.setClipToPadding(false);
+            sv.addView(body());
+            row.addView(sv, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+            root.addView(row, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        } else {
+            ScrollView sv = new ScrollView(mActivity);
+            sv.setVerticalScrollBarEnabled(false);
+            sv.setClipToPadding(false);
+            sv.addView(body());
+            root.addView(sv, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        }
 
         if (mDialog == null) {
             mDialog = new android.app.Dialog(mActivity);
@@ -385,5 +403,43 @@ final class SettingsSheet {
     /** Whether the sheet is on screen; Back has to know before it decides to close the app. */
     boolean isOpen() {
         return mDialog != null && mDialog.isShowing();
+    }
+
+    /** The sections, as a column of rows; the current one is marked. */
+    private android.view.View sidebar() {
+        LinearLayout col = new LinearLayout(mActivity);
+        col.setOrientation(LinearLayout.VERTICAL);
+        String[][] pages = {
+                {"terminal", "0241", "0242", "start"},
+                {"ssh", "0240", "0243", "profiles"},
+                {"pencil", "0244", "0245", "appearance"},
+                {"palette", "0128", "0246", "schemes"},
+                {"keyboard", "0247", "0248", "interaction"},
+                {"gear", "0388", "0391", "language"},
+                {"info", "0024", "0249", "about"},
+        };
+        for (String[] p : pages) {
+            boolean on = p[3].equals(mPage);
+            LinearLayout row = new LinearLayout(mActivity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(mUi.dp(10), mUi.dp(10), mUi.dp(8), mUi.dp(10));
+            row.setBackground(on ? mUi.selectedItem() : mUi.touchable());
+            row.setClickable(true);
+            final String target = p[3];
+            row.setOnClickListener(v -> open(target));
+
+            int a = mActivity.getResources().getIdentifier("i18n_" + p[1], "string", mActivity.getPackageName());
+            int b = mActivity.getResources().getIdentifier("i18n_" + p[2], "string", mActivity.getPackageName());
+            android.widget.TextView t = new android.widget.TextView(mActivity);
+            t.setText(a != 0 ? AppStrings.s(a) : p[3]);
+            t.setTextColor(mUi.TEXT);
+            t.setTextSize(13.5f);
+            t.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(t);
+            col.addView(row);
+        }
+        return col;
     }
 }
