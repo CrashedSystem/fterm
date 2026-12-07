@@ -273,18 +273,27 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
                     beginProvisioning();
                     return;
                 }
-                for (int id : ids) {
-                    // The shell is the daemon's and outlived the app; the tab is this app's, so
-                    // it is given the look it had before its chip is drawn.
-                    Tab tab = addTab(id, null, mMeta.get(id));
-                    openSession(tab, false);
-                }
+                // Chips first, then the selection, then the sockets - see SessionRestore for
+                // why the order matters: the socket connect is its own thread, so opening
+                // inside the tab loop made the second chip wait for the first connection,
+                // and activating afterwards showed one shell then swapped it for another.
+                SessionRestore.run(ids, mMeta, mPrefs.activeTab(), new SessionRestore.Host() {
+                    @Override public void add(int id, TabMetaStore.Meta meta) {
+                        addTab(id, null, meta);
+                    }
+                    @Override public Tab find(int id) {
+                        for (Tab t : mTabs) if (t.id == id) return t;
+                        return null;
+                    }
+                    @Override public void activate(Tab tab) { MainActivity.this.activate(tab); }
+                    @Override public void open(Tab tab) { openSession(tab, false); }
+                });
                 mMeta.prune(ids);   // an id the daemon dropped is a shell that exited
                 if (mTabs.isEmpty()) {
                     newTab(true);
                 } else {
-                    activate(mTabs.get(0));
                     showKeyboardSoon();
+                    if (mActive != null) mPrefs.setActiveTab(mActive.id);
                 }
                 // The terminal is on screen, so a shell exists or is about to: this is the
                 // first moment the notification and photo permissions mean anything.
@@ -613,6 +622,9 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
 
     private void activate(Tab tab) {
         mActive = tab;
+        // Remember the selection itself: a restore has to come back to the shell the user was
+        // using, not the oldest one the daemon happens to list first.
+        mPrefs.setActiveTab(tab.id);
         for (Tab t : mTabs) updateChip(t);
         // Scroll the strip so the newly active tab is on screen. Opening a profile from the
         // menu is exactly the case where it is not: the strip is already full, so the new
@@ -766,13 +778,13 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
      * writes it there too), the rate in the view, and zero is its own encoding for "off".
      */
     void applyCursor() {
-        int rate = TabLook.cursorBlink(mActive, mPrefs) ? TabLook.cursorBlinkMs(mActive, mPrefs) : 0;
-        mTermView.setTerminalCursorBlinkerRate(rate);
-        mTermView.setTerminalCursorBlinkerState(true, true);
-        if (mActive != null && mActive.session != null) {
-            TerminalEmulator em = mActive.session.getEmulator();
-            if (em != null) em.setCursorStyle();
-        }
+        applyCursor(mActive);
+    }
+
+    /** Install a tab's cursor shape and blink rate; app settings where the profile has none. */
+    private void applyCursor(Tab tab) {
+        LookApply.apply(tab, mPrefs, mTermView,
+                fontPx(TabLook.fontSizeDp(tab, mPrefs)));
     }
 
     /** Install or remove the scanline pass; the overlay caches per size on its own. */
@@ -813,11 +825,9 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         if (session == null || session.getEmulator() == null) return;
         TerminalColors colors = session.getEmulator().mColors;
 
-        // A profile's scheme is an index into the same list the app uses; -1 means "the app's".
-        int schemeIndex = tab != null && tab.profile != null && tab.profile.scheme >= 0
-                ? tab.profile.scheme : mScheme;
-        int[] custom = schemeIndex == mScheme ? mCustom
-                : mCustoms.slotsForScheme(schemeIndex);
+        // Which palette this tab uses; a profile may name one, and the app's is the fallback.
+        int schemeIndex = TabScheme.of(tab, mScheme, mCustoms);
+        int[] custom = TabScheme.slots(schemeIndex, mScheme, mCustom, mCustoms);
         int[] table = Schemes.colors(schemeIndex, custom);
         System.arraycopy(table, 0, TerminalColors.COLOR_SCHEME.mDefaultColors, 0, table.length);
         System.arraycopy(table, 0, colors.mCurrentColors, 0, table.length);
