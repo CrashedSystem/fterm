@@ -310,4 +310,29 @@ final class SettingsUi {
         int available = mActivity.getResources().getDisplayMetrics().heightPixels;
         return Math.min(dp(preferredDp), Math.round(available * fraction));
     }
+
+    /**
+     * A list row in its selected state.
+     *
+     * <p>WinUI marks the current choice with a filled plate and a 3dp accent bar down the left
+     * edge; the ripple is kept underneath so a tap still answers. The bar is what makes "you
+     * are here" readable at the edge of vision, where a fill difference alone is not.
+     */
+    Drawable selectedItem() {
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(0x1AFFFFFF);
+        fill.setCornerRadius(dp(Theme.R_SM));
+
+        GradientDrawable bar = new GradientDrawable();
+        bar.setColor(ACCENT);
+        bar.setCornerRadius(dp(1.5f));
+
+        LayerDrawable layers = new LayerDrawable(new Drawable[]{fill, bar});
+        layers.setLayerGravity(1, Gravity.START);
+        layers.setLayerWidth(1, Math.max(2, dp(3)));
+
+        Drawable ripple = touchable();
+        if (ripple == null) return layers;
+        return new LayerDrawable(new Drawable[]{layers, ripple});
+    }
 }
