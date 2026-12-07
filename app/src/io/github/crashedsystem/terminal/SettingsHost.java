@@ -218,7 +218,12 @@ final class SettingsHost implements SettingsSheet.Host {
 
     @Override public void onMajorColor(int color) {
         a.mPrefs.setMajorColor(color);
-        a.applyChrome();
+        // Theme is a static derived from the choice, so it has to be re-applied before the
+        // repaint - every getter below changes its answer once this has run. Without this the
+        // picker wrote the preference and the window kept its old accent.
+        Theme.apply(color);
+        a.applyScheme(a.mScheme);
+        a.repaintChrome();
     }
 
     @Override public java.util.List<String> schemeNames() {

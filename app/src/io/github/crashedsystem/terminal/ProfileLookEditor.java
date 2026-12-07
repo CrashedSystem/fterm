@@ -55,7 +55,7 @@ final class ProfileLookEditor {
         v[0].setText(themeLabel(look[0], names));
         row.setOnClickListener(x -> LookRows.pickStrings(mActivity, mUi,
                 AppStrings.s(R.string.i18n_0422), withFollow(lookLabels(names)),
-                withFollow(names), look[0] < 0 ? "" : String.valueOf(look[0]), picked -> {
+                followValues(names), look[0] < 0 ? "" : String.valueOf(look[0]), picked -> {
                     look[0] = picked.isEmpty() ? -1 : Integer.parseInt(picked);
                     v[0].setText(themeLabel(look[0], names));
                 }));
@@ -274,5 +274,21 @@ final class ProfileLookEditor {
 
     private List<String> lookLabels(List<String> names) {
         return names;
+    }
+
+    /**
+     * The values behind the labels, in the same order: "" for "follow", then the indices.
+     *
+     * <p>The labels are names and the values have to be numbers, because what a profile stores
+     * is a scheme index. Passing the names as values - which this did - meant picking a theme
+     * ran {@code Integer.parseInt("Campbell")} and the app closed. It is the one bug in this
+     * editor that a user meets on their first tap, so the two lists are built together here
+     * and a missing entry cannot slip between them.
+     */
+    private static List<String> followValues(List<String> names) {
+        List<String> out = new ArrayList<>();
+        out.add("");
+        for (int i = 0; i < names.size(); i++) out.add(String.valueOf(i));
+        return out;
     }
 }

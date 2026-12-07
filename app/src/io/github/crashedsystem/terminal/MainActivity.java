@@ -111,6 +111,10 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mCustoms = mPrefs.customSchemes();
         mScheme = Schemes.clampScheme(mPrefs.scheme(), mCustoms.size());
         mCustom = mCustoms.slotsForScheme(mScheme);
+        // The whole chrome is derived from this one value, so it has to be in place before the
+        // first view is built - Theme's getters are read during layout, and a colour set after
+        // buildUi() would only reach whatever happens to be repainted afterwards.
+        Theme.apply(mPrefs.majorColor());
 
         applyChrome();
         buildUi();
@@ -631,6 +635,11 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
 
 
     /** Repaint the window's own surfaces for a scheme, without touching the preference. */
+    /** Repaint the chrome with the app's current scheme; see {@link ChromeRepaint}. */
+    void repaintChrome() {
+        repaintChrome(mScheme, mCustom);
+    }
+
     private void repaintChrome(int scheme, int[] slots) {
         ChromeRepaint.paint(mMica, mTopBar, mKeyBar, mTermFrame, scheme, slots);
     }
