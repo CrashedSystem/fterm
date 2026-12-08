@@ -1362,6 +1362,7 @@ public final class TerminalView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         if (mBackgroundImage != null) mBackgroundImage.setBounds(0, 0, w, h);
+        if (mTexture != null) mTexture.setBounds(0, 0, w, h);
         updateSize();
         // The shader's resolution uniform is per size, so a rotation or a keyboard show
         // needs a fresh effect - the old one would sample outside the frame.
@@ -1470,6 +1471,53 @@ public final class TerminalView extends View {
         invalidate();
     }
 
+    /**
+     * How opaque the pane's own background is.
+     *
+     * <p>1 is a normal terminal: the scheme colour fills the view. Below 1 the caller is
+     * compositing the terminal over something - this app's Mica backdrop - and the base colour
+     * has to let that through or the material is painted over before anything else draws.
+     *
+     * <p>It cannot be done by giving the palette entry an alpha channel: the cell renderer
+     * compares each cell's colour against the palette's background and, on any difference,
+     * fills that cell with a rectangle. An alpha there makes every cell "different", which
+     * draws the whole screen cell by cell and takes the material with it. The view's own fill
+     * is the one place the value is read once and used once.
+     */
+    private float mBackgroundAlpha = 1f;
+
+    /** 0..1. Set by the activity so the Mica backdrop shows through the pane. */
+    public void setTerminalBackgroundAlpha(float alpha) {
+        float clamped = Math.max(0f, Math.min(1f, alpha));
+        if (clamped == mBackgroundAlpha) return;
+        mBackgroundAlpha = clamped;
+        invalidate();
+    }
+
+    /**
+     * A texture painted over the pane's background and under the text.
+     *
+     * <p>Compositing the terminal over a backdrop does not work for a theme with a near-black
+     * background, and this is the arithmetic that proves it: 87% of {@code #0f0f0f} over a
+     * grain whose specks are 18-34 alpha leaves the speck about two 8-bit steps from the base,
+     * which no panel shows. The material is invisible not because it is too weak but because
+     * the pane is nearly opaque by nature - a terminal's background is not a translucent card.
+     *
+     * <p>So the grain is applied here instead, after the background and before the renderer:
+     * the speck is drawn at full strength over the pane's own colour, and the text lands on top
+     * of it. The terminal therefore has its exact scheme background, its exact contrast, and
+     * still the texture - which is what a Mica card would look like if the card were the
+     * window rather than a panel on it.
+     */
+    private android.graphics.drawable.Drawable mTexture;
+
+    /** A drawable tiled over the background, under the text. Null clears it. */
+    public void setTerminalTexture(android.graphics.drawable.Drawable texture) {
+        mTexture = texture;
+        if (texture != null) texture.setBounds(0, 0, getWidth(), getHeight());
+        invalidate();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         if (mEmulator == null) {
@@ -1477,8 +1525,18 @@ public final class TerminalView extends View {
         } else {
             // The scheme's own background is the view's job: the renderer only fills cells
             // that differ from the default, so without this every theme sat on window black.
-            canvas.drawColor(mEmulator.mColors.mCurrentColors[
-                    com.termux.terminal.TextStyle.COLOR_INDEX_BACKGROUND]);
+            int base = mEmulator.mColors.mCurrentColors[
+                    com.termux.terminal.TextStyle.COLOR_INDEX_BACKGROUND];
+            if (mBackgroundAlpha < 1f) {
+                // Replaces the alpha byte only; the colour stays the scheme's, so the terminal
+                // still has its own tint over the material rather than a hole in the window.
+                base = (base & 0x00ffffff)
+                        | (Math.round(255 * mBackgroundAlpha) << 24);
+            }
+            canvas.drawColor(base);
+            // Texture over the background, under everything else: the text has to stay at the
+            // scheme's full contrast, so nothing may be drawn over it.
+            if (mTexture != null) mTexture.draw(canvas);
             if (mBackgroundImage != null) mBackgroundImage.draw(canvas);
             // render the terminal view and highlight any selected text
             int[] sel = mDefaultSelectors;

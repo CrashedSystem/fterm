@@ -188,6 +188,33 @@ final class SettingsSheet {
 
         /** e.g. io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0303) */
         String statusLine();
+
+        // ---- per-profile appearance, and the two names that go with it ----------
+        //
+        // These were added with the profile look editor. They are on the host rather than
+        // reached through a Tab because a profile is edited before any tab exists: the
+        // editor writes what a future tab will read.
+
+        /** The activity's store, for the pages that read a setting one level down. */
+        Prefs prefs();
+
+        /** The window's major colour; 0 is the built-in neutral. */
+        int majorColor();
+
+        void onMajorColor(int color);
+
+        /** Display names of every scheme, built-in first, in scheme-index order. */
+        java.util.List<String> schemeNames();
+
+        /** What the "+" button names in the profiles list; empty means the built-in default. */
+        String defaultProfileName();
+
+        void onDefaultProfileName(String name);
+
+        /** The profile "+" opens, by name; empty means the built-in default. */
+        String defaultProfile();
+
+        void onDefaultProfile(String name);
     }
 
     /** Root navigation when null; otherwise the page key. */
@@ -281,15 +308,38 @@ final class SettingsSheet {
         root.setPadding(mUi.dp(14), mUi.dp(2), mUi.dp(14), 0);
         root.addView(header());
 
-        ScrollView sv = new ScrollView(mActivity);
-        sv.setVerticalScrollBarEnabled(false);
-        sv.setClipToPadding(false);
-        sv.addView(body());
-        root.addView(sv, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        if (DialogSize.sideBySide(mActivity)) {
+            // Two columns: where you are on the left, what you are changing on the right.
+            // Only on a wide window - on a phone the sidebar would leave too little for the
+            // page, so it stays one column and Back is the way up.
+            LinearLayout row = new LinearLayout(mActivity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.addView(sidebar(), new LinearLayout.LayoutParams(
+                    mUi.dp(210), ViewGroup.LayoutParams.MATCH_PARENT));
+            ScrollView sv = new ScrollView(mActivity);
+            sv.setVerticalScrollBarEnabled(false);
+            sv.setClipToPadding(false);
+            sv.addView(body());
+            row.addView(sv, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+            root.addView(row, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        } else {
+            ScrollView sv = new ScrollView(mActivity);
+            sv.setVerticalScrollBarEnabled(false);
+            sv.setClipToPadding(false);
+            sv.addView(body());
+            root.addView(sv, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        }
 
         if (mDialog == null) {
-            mDialog = new android.app.Dialog(mActivity);
+            // The sheet is its own window, so Back reaches it before the activity's
+            // OnBackInvokedCallback. Without this override Back dismissed the whole sheet from
+            // three levels in - the page a user was on was simply gone.
+            mDialog = new android.app.Dialog(mActivity) {
+                @Override public void onBackPressed() { backOrDismiss(); }
+            };
             mDialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
             mDialog.setCanceledOnTouchOutside(true);
         }
@@ -302,7 +352,7 @@ final class SettingsSheet {
             if (w != null) {
                 // The window's own background would draw the platform's card behind the
                 // surface; on OneUI that card is light and it showed as a white rim.
-                w.setBackgroundDrawable(Chrome.plate(mUi.WINDOW, 12));
+                w.setBackgroundDrawable(Chrome.plate(mActivity, mUi.WINDOW, 12));
             }
         }
         // Every render, not once: configChanges keeps the activity alive across a rotation, so
@@ -353,5 +403,75 @@ final class SettingsSheet {
         if (mFonts != null) mFonts.onFontImportResult(requestCode, resultCode, data);
         if (mBackground != null) mBackground.onActivityResult(requestCode, resultCode, data);
         if (mSchemeImport != null) mSchemeImport.onActivityResult(requestCode, resultCode, data);
+    }
+
+    /** Whether the sheet is on screen; Back has to know before it decides to close the app. */
+    boolean isOpen() {
+        return mDialog != null && mDialog.isShowing();
+    }
+
+    /** The sections, as a column of rows; the current one is marked. */
+    private android.view.View sidebar() {
+        LinearLayout col = new LinearLayout(mActivity);
+        col.setOrientation(LinearLayout.VERTICAL);
+        String[][] pages = {
+                {"terminal", "0241", "0242", "start"},
+                {"ssh", "0240", "0243", "profiles"},
+                {"pencil", "0244", "0245", "appearance"},
+                {"palette", "0128", "0246", "schemes"},
+                {"keyboard", "0247", "0248", "interaction"},
+                {"gear", "0388", "0391", "language"},
+                {"info", "0024", "0249", "about"},
+        };
+        for (String[] p : pages) {
+            boolean on = p[3].equals(mPage);
+            LinearLayout row = new LinearLayout(mActivity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(mUi.dp(10), mUi.dp(10), mUi.dp(8), mUi.dp(10));
+            row.setBackground(on ? mUi.selectedItem() : mUi.touchable());
+            row.setClickable(true);
+            final String target = p[3];
+            row.setOnClickListener(v -> open(target));
+
+            int a = mActivity.getResources().getIdentifier("i18n_" + p[1], "string", mActivity.getPackageName());
+            int b = mActivity.getResources().getIdentifier("i18n_" + p[2], "string", mActivity.getPackageName());
+            android.widget.TextView t = new android.widget.TextView(mActivity);
+            t.setText(a != 0 ? AppStrings.s(a) : p[3]);
+            t.setTextColor(mUi.TEXT);
+            t.setTextSize(13.5f);
+            t.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(t);
+            col.addView(row);
+        }
+        return col;
+    }
+
+    /**
+     * Back inside the sheet: leave a page for the root, or say there is nowhere left to go.
+     *
+     * <p>False at the root, so the caller closes the sheet. Without this the sheet had no
+     * notion of "one level up" and Back always dismissed the whole thing, which loses the
+     * place a user was in - they opened Appearance, tapped something, went back, and were
+     * outside settings entirely.
+     */
+    boolean back() {
+        if (!isOpen()) return false;
+        if (mPage == null) return false;
+        mPage = null;
+        render();
+        return true;
+    }
+
+    /** Close the sheet. */
+    void dismiss() {
+        if (mDialog != null && mDialog.isShowing()) mDialog.dismiss();
+    }
+
+    /** Back inside the sheet: up a level if there is one, otherwise closed. Always consumed. */
+    boolean backOrDismiss() {
+        if (!back()) dismiss();
+        return true;
     }
 }

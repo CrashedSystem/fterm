@@ -126,7 +126,7 @@ final class SettingsSchemesPage extends SettingsPage {
         box.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0);
 
         final View chip = new View(activity);
-        chip.setBackground(Chrome.plate(current | 0xff000000, 4));
+        chip.setBackground(Chrome.plate(activity, current | 0xff000000, 4));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(40));
         clp.bottomMargin = ui.dp(10);
@@ -153,7 +153,7 @@ final class SettingsSchemesPage extends SettingsPage {
         hex.addTextChangedListener(new android.text.TextWatcher() {
             public void afterTextChanged(android.text.Editable e) {
                 Integer c = SettingsUi.parseHex(e.toString());
-                if (c != null) chip.setBackground(Chrome.plate(c, 4));
+                if (c != null) chip.setBackground(Chrome.plate(activity, c, 4));
             }
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             public void onTextChanged(CharSequence s, int a, int b, int c) {}
@@ -188,7 +188,7 @@ final class SettingsSchemesPage extends SettingsPage {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
-        box.setBackground(Chrome.plate(Schemes.background(schemeIndex, slots), 6));
+        box.setBackground(Chrome.plate(activity, Schemes.background(schemeIndex, slots), 6));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = ui.dp(10);

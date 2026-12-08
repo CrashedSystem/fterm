@@ -45,6 +45,66 @@ public final class Prefs {
     public void setScheme(int s) { sp().edit().putInt("scheme", s).apply(); }
 
     /**
+     * The user's major colour; 0 means the built-in neutral.
+     *
+     * <p>One value, not a palette: the whole chrome is derived from it (see {@link Palette}).
+     * It is separate from the terminal's own scheme because the window and the shell are two
+     * different surfaces - a user may want a green window around a dark terminal.
+     */
+    /**
+     * Shell names this device is known to run, comma separated; empty before the first probe.
+     *
+     * <p>A cached answer to a question that costs one socket round trip per candidate. See
+     * {@link Shells} for why it cannot be answered from the filesystem.
+     */
+    public String knownShells() { return sp().getString("known_shells", ""); }
+
+    /**
+     * The daemon answered every shell probe with success, which no device can mean.
+     *
+     * <p>Not a version check - the protocol has no way to ask. It is the observable
+     * consequence: an old daemon substitutes its default for a shell it cannot run, so all ten
+     * candidates "work". The flag drives one notice, and clears itself the next time a probe
+     * looks sane.
+     */
+    public boolean daemonNeedsUpdate() { return sp().getBoolean("daemon_needs_update", false); }
+    public void setDaemonNeedsUpdate(boolean v) {
+        sp().edit().putBoolean("daemon_needs_update", v).apply();
+    }
+    public void setKnownShells(String v) {
+        sp().edit().putString("known_shells", v == null ? "" : v).apply();
+    }
+
+    /**
+     * What the default profile is called; empty means {@link Profiles#DEFAULT_NAME}.
+     *
+     * <p>A name, not a profile: the default profile has no stored record because its
+     * directory and shell are {@code start_dir} and {@code start_shell}. Only the label was
+     * missing, and only because it was a constant.
+     */
+    public String defaultProfileName() { return sp().getString("default_profile_name", ""); }
+    /**
+     * Which profile the "+" button opens; empty means the built-in default.
+     *
+     * <p>Stored as a profile name rather than an index: an index moves when a profile above
+     * it is deleted, so "+" would quietly start opening a different profile. A name that no
+     * longer exists falls back to the default, which is the behaviour a user expects after
+     * deleting the profile they had chosen.
+     */
+    public String defaultProfile() { return sp().getString("default_profile", ""); }
+    public void setDefaultProfile(String name) {
+        sp().edit().putString("default_profile", name == null ? "" : name).apply();
+    }
+    public void setDefaultProfileName(String v) {
+        sp().edit().putString("default_profile_name", v == null ? "" : v).apply();
+    }
+
+    public int majorColor() { return sp().getInt("major_color", 0); }
+    public void setMajorColor(int c) {
+        sp().edit().putInt("major_color", c).apply();
+    }
+
+    /**
      * The saved custom schemes, in list order. Never null; empty when the user deleted them
      * all.
      *
@@ -238,6 +298,17 @@ public final class Prefs {
     public void setTabMeta(String v) {
         sp().edit().putString("tab_meta", v == null ? "" : v).apply();
     }
+
+    /**
+     * Which tab was on screen last time, by session id; 0 when there is no answer.
+     *
+     * <p>Restoring the tab set without restoring the selection puts the user in front of a
+     * shell they were not using - and the one they were using is the one holding their build.
+     * It is stored separately from {@link #tabMeta()} because the meta store is keyed by id and
+     * rewritten as a unit; the selection is one number that outlives any of those entries.
+     */
+    public int activeTab() { return sp().getInt("active_tab", 0); }
+    public void setActiveTab(int id) { sp().edit().putInt("active_tab", id <= 0 ? 0 : id).apply(); }
 
     /** WT's experimental.retroTerminalEffect: a glow and scanlines over the text. */
     public boolean retroEffect() { return sp().getBoolean("retro_effect", false); }

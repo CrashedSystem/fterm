@@ -49,6 +49,8 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
 
     Prefs mPrefs;
     private LinearLayout mRoot;
+    /** The backdrop the whole column sits on; null before the layout is built. */
+    MicaBackdrop mMica;
     private LinearLayout mTopBar;
     private LinearLayout mTabStrip;
     private HorizontalScrollView mTabScroll;
@@ -109,6 +111,10 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mCustoms = mPrefs.customSchemes();
         mScheme = Schemes.clampScheme(mPrefs.scheme(), mCustoms.size());
         mCustom = mCustoms.slotsForScheme(mScheme);
+        // The whole chrome is derived from this one value, so it has to be in place before the
+        // first view is built - Theme's getters are read during layout, and a colour set after
+        // buildUi() would only reach whatever happens to be repainted afterwards.
+        Theme.apply(mPrefs.majorColor());
 
         applyChrome();
         buildUi();
@@ -128,7 +134,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         startSessions();
     }
 
-    private void applyChrome() {
+    void applyChrome() {
         Window w = getWindow();
         // From API 35 the bar colours are ignored and the app is drawn behind the bars, so
         // the layout insets itself instead. On 30+ the IME inset drives the bottom padding,
@@ -145,7 +151,6 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     private void buildUi() {
         mRoot = new LinearLayout(this);
         mRoot.setOrientation(LinearLayout.VERTICAL);
-        mRoot.setBackgroundColor(0xff1e1e1e);
 
         // Tab strip + split button, in TabBar: the row is its own layout, and this method
         // was over the line budget the structure test enforces.
@@ -153,11 +158,6 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mTopBar = bar.top;
         mTabStrip = bar.strip;
         mTabScroll = bar.scroll;
-
-        // Terminal
-        mTermFrame = new FrameLayout(this);
-        mTermFrame.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         mTermView = new TerminalView(this, null);
         mTermView.setTerminalViewClient(this);
@@ -168,7 +168,13 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mTermView.setFocusableInTouchMode(true);
         mTermView.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        mTermFrame.addView(mTermView);
+        // The terminal sits on a card, not straight on the window: the material shows in the
+        // gap and the card's own edge is what the theme paints. The holder is the weighted
+        // child and the card is inside it - the inset pass and the boot splash both operate
+        // on "the view holding the terminal", and giving them the holder would let the splash
+        // remove the card and the shell with it.
+        FrameLayout pane = Pane.attach(this, mTermView);
+        mTermFrame = Pane.card(pane);
         // Right-click on a tablet or in DeX: the view hands the event over, the menu is ours.
         TerminalMenu.attach(this, mTermView);
 
@@ -190,10 +196,14 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mRoot.addView(mTopBar);
         mFind = new FindBar(this, mTermView);
         mRoot.addView(mFind.view());
-        mRoot.addView(mTermFrame);
-        mRoot.addView(mKeyBar.view());
-        setContentView(mRoot);
-        EdgeToEdge.applyInsets(mRoot, mTopBar, mKeyBar.view(), mTermFrame, 38, 88);
+        mRoot.addView(pane);
+        mRoot.addView(mKeyBar.view(), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(KeyBar.HEIGHT_DP)));
+        mMica = MicaBackdrop.wrap(this, mRoot);
+        mMica.apply(Schemes.isOled(mScheme, mCustom));
+        setContentView(mMica);
+        EdgeToEdge.applyInsets(mRoot, mTopBar, mKeyBar.view(), mTermFrame,
+                TabBar.HEIGHT_DP, KeyBar.HEIGHT_DP);
 
         mChrome = new Chrome(this, new Chrome.Commands() {
             @Override public void newTab() { MainActivity.this.newTab(true); }
@@ -216,6 +226,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
             }
             @Override public void manageProfiles() { showSettings("profiles"); }
             @Override public void find() { MainActivity.this.find(); }
+            @Override public Prefs prefs() { return mPrefs; }
         });
 
         loadFonts();
@@ -242,6 +253,24 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
      * the daemon has none do we open a fresh one. That is the whole point of keeping the
      * PTY outside the app: closing the app must not end a build.
      */
+
+    /**
+     * What SessionRestore calls back into.
+     *
+     * <p>A field rather than an anonymous class at the call site: the restore runs from a
+     * posted block, and a field keeps the activity's line count honest for the one block that
+     * has to name four methods.
+     */
+    private final SessionRestore.Host mRestoreHost = new SessionRestore.Host() {
+        @Override public void add(int id, TabMetaStore.Meta meta) { addTab(id, null, meta); }
+        @Override public Tab find(int id) {
+            for (Tab t : mTabs) if (t.id == id) return t;
+            return null;
+        }
+        @Override public void activate(Tab tab) { MainActivity.this.activate(tab); }
+        @Override public void open(Tab tab) { openSession(tab, false); }
+    };
+
     private void startSessions() {
         final String token = mPrefs.token();
         if (token.isEmpty()) {
@@ -273,17 +302,15 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
                     beginProvisioning();
                     return;
                 }
-                for (int id : ids) {
-                    // The shell is the daemon's and outlived the app; the tab is this app's, so
-                    // it is given the look it had before its chip is drawn.
-                    Tab tab = addTab(id, null, mMeta.get(id));
-                    openSession(tab, false);
-                }
+                // Chips first, then the selection, then the sockets - see SessionRestore for
+                // why the order matters: the socket connect is its own thread, so opening
+                // inside the tab loop made the second chip wait for the first connection,
+                // and activating afterwards showed one shell then swapped it for another.
+                SessionRestore.run(ids, mMeta, mPrefs.activeTab(), mRestoreHost);
                 mMeta.prune(ids);   // an id the daemon dropped is a shell that exited
                 if (mTabs.isEmpty()) {
                     newTab(true);
                 } else {
-                    activate(mTabs.get(0));
                     showKeyboardSoon();
                 }
                 // The terminal is on screen, so a shell exists or is about to: this is the
@@ -333,7 +360,18 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         requestToken(tab);
     }
 
-    private void newTab(boolean showKeyboard) { newTab(null, showKeyboard); }
+    /**
+     * The "+" button: the profile the user chose for it, or the built-in default.
+     *
+     * <p>Resolving the name here rather than storing a Profile means a profile that was
+     * deleted falls back to the default instead of breaking "+", and renaming one keeps
+     * working because the name is what was stored.
+     */
+    private void newTab(boolean showKeyboard) {
+        Profiles.Profile chosen = Profiles.byName(
+                Profiles.decode(mPrefs.profiles()), mPrefs.defaultProfile());
+        newTab(chosen, showKeyboard);
+    }
 
     /**
      * Open a tab from a profile.
@@ -549,7 +587,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     }
 
     /** Repaint one tab; the strip owns the shapes and the activity owns which tab is active. */
-    private void updateChip(Tab tab) {
+    void updateChip(Tab tab) {
         if (tab.chipView == null) return;
         // The one place a tab is remembered: a rename, a colour pick, a duplicate and the
         // shell's OSC title all end here; the store writes only when a value changed.
@@ -557,20 +595,69 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         int[] palette = Schemes.colors(mScheme, mCustom);
         new TabStrip(this, tabIconFor(tab)).paint(tab.chipView, tab.title, tab == mActive,
                 palette[com.termux.terminal.TextStyle.COLOR_INDEX_BACKGROUND],
-                Schemes.isOled(mScheme, mCustom), tab.color);
+                Schemes.isOled(mScheme, mCustom), tab.color, tab.unread);
     }
 
     /** Put a tab's session on the terminal surface, replacing a "connecting…" splash. */
     private void attach(Tab tab) {
         mBoot.restore();
+        // Everything that rebuilds the renderer happens before attachSession().
+        //
+        // loadFonts() and setTextSize() each replace the renderer, and the view tears down and
+        // re-establishes its input connection when that happens. Doing either between
+        // attachSession() and the first keystroke dropped a composing Hangul syllable and the
+        // space that commits it - the IME's own state was attached to a connection that no
+        // longer existed. Before the session is attached there is no connection to lose.
+        loadFontsIfChanged(tab);
+        mTermView.setTextSize(fontPx(TabLook.fontSizeDp(tab, mPrefs)));
         mTermView.attachSession(tab.session);
-        mTermView.setTextSize(fontPx());
-        applySchemeTo(tab.session);
+        applySchemeTo(tab, tab.session);
         mTermView.requestFocus();
+    }
+
+    /**
+     * The face ids the loaded stack was built from, or null before the first load.
+     *
+     * <p>A Typeface cannot be asked which asset it came from, so the only way to know whether
+     * the stack in memory matches what a tab wants is to remember what produced it.
+     */
+    private String mLoadedFaces;
+
+    /** Reload the faces only when this tab wants a different set; see {@link #attach}. */
+    private void loadFontsIfChanged(Tab tab) {
+        String want = TabLook.fontFamily(tab, mPrefs) + '\u001f'
+                + TabLook.hangulFamily(tab, mPrefs) + '\u001f'
+                + TabLook.cjkFamily(tab, mPrefs);
+        if (want.equals(mLoadedFaces)) return;
+        loadFonts(tab);
+        mLoadedFaces = want;
+    }
+
+
+    /** Repaint the window's own surfaces for a scheme, without touching the preference. */
+    /** Repaint the chrome with the app's current scheme; see {@link ChromeRepaint}. */
+    void repaintChrome() {
+        repaintChrome(mScheme, mCustom);
+    }
+
+    private void repaintChrome(int scheme, int[] slots) {
+        ChromeRepaint.paint(mMica, mTopBar, mKeyBar, mTermFrame, scheme, slots);
+    }
+
+    /** dp -> px for a size given in dp. */
+    private int fontPx(int dp) {
+        return Math.max(8, Math.round(dp * getResources().getDisplayMetrics().density));
     }
 
     private void activate(Tab tab) {
         mActive = tab;
+        // Remember the selection itself: a restore has to come back to the shell the user was
+        // using, not the oldest one the daemon happens to list first.
+        mPrefs.setActiveTab(tab.id);
+        // The notification names the shell on screen. TerminalService.update existed from the
+        // first version and was never called, so the shade said "connected" forever - through
+        // five tabs and through a shell exiting.
+        SessionStatus.refresh(this, mTabs, mActive, mPrefs);
         for (Tab t : mTabs) updateChip(t);
         // Scroll the strip so the newly active tab is on screen. Opening a profile from the
         // menu is exactly the case where it is not: the strip is already full, so the new
@@ -579,7 +666,12 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
             mUi.post(() -> mTabScroll.smoothScrollTo(
                     Math.max(0, tab.plate.getLeft() - dp(8)), 0));
         }
-        if (tab.session != null) attach(tab);
+        if (tab.session != null) {
+            attach(tab);
+            // The cursor follows the tab: a profile can change its shape and whether it
+            // blinks, and both are read through TabLook by the client the emulator asks.
+            applyCursor();
+        }
     }
 
     private void confirmClose(Tab tab) {
@@ -635,7 +727,18 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
      * the adjustment is recomputed from the measured cell so it stays correct at any size.
      */
     private void loadFonts() {
-        int px = fontPx();
+        loadFonts(mActive);
+    }
+
+    /**
+     * Load the face stack a tab wants.
+     *
+     * <p>The tab is nullable so the launch path - which runs before any tab exists - can ask
+     * for the app's own faces. The cell measurement uses the tab's size, because the faces
+     * are measured against the size they will be drawn at.
+     */
+    private void loadFonts(Tab tab) {
+        int px = fontPx(TabLook.fontSizeDp(tab, mPrefs));
         float cell = mTermView.getFontWidth();
         if (cell <= 0f) {
             // Not laid out yet: measure the Latin face at the requested size directly.
@@ -644,8 +747,8 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
             probe.setTextSize(px);
             cell = probe.measureText("M");
         }
-        mFonts = Fonts.load(this, cell, px, mPrefs.fontFamily(), mPrefs.hangulFamily(),
-                mPrefs.cjkFamily());
+        mFonts = Fonts.load(this, cell, px, TabLook.fontFamily(tab, mPrefs),
+                TabLook.hangulFamily(tab, mPrefs), TabLook.cjkFamily(tab, mPrefs));
         mTermView.setFaceSelector(new TerminalRenderer.FaceSelector() {
             @Override public Typeface typefaceFor(int cp) { return mFonts.typefaceFor(cp); }
             @Override public float scaleFor(int cp) { return mFonts.scaleFor(cp); }
@@ -658,11 +761,14 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
             }
         });
         mTermView.setTypeface(mFonts.latin());
+        mLoadedFaces = TabLook.fontFamily(tab, mPrefs) + '\u001f'
+                + TabLook.hangulFamily(tab, mPrefs) + '\u001f'
+                + TabLook.cjkFamily(tab, mPrefs);
     }
 
-    /** dp -> px at this device's density. */
+    /** dp -> px at this device's density, for the app's own size. */
     private int fontPx() {
-        return Math.max(8, Math.round(mFontDp * getResources().getDisplayMetrics().density));
+        return fontPx(mFontDp);
     }
 
     void applyFontSize(int dp) {
@@ -674,7 +780,12 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         mZoomDp = Math.max(FontZoom.MIN_DP, Math.min(FontZoom.MAX_DP, dp));
         mFontDp = FontZoom.dp(mZoomDp);
         mPrefs.setFontSizeDp(mFontDp);
-        if (mTermView.getCurrentSession() != null) mTermView.setTextSize(fontPx());
+        // A pinch is a change to the app's size, so a tab that follows the app follows it.
+        // The tab is asked rather than mFontDp used directly: a profile with its own size
+        // keeps it, which is what "this profile does not follow the app" means.
+        if (mTermView.getCurrentSession() != null) {
+            mTermView.setTextSize(fontPx(TabLook.fontSizeDp(mActive, mPrefs)));
+        }
     }
 
     /** Switch the Latin face; loadFonts() recomputes the cell width the face implies. */
@@ -700,13 +811,13 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
      * writes it there too), the rate in the view, and zero is its own encoding for "off".
      */
     void applyCursor() {
-        int rate = mPrefs.cursorBlink() ? mPrefs.cursorBlinkMs() : 0;
-        mTermView.setTerminalCursorBlinkerRate(rate);
-        mTermView.setTerminalCursorBlinkerState(true, true);
-        if (mActive != null && mActive.session != null) {
-            TerminalEmulator em = mActive.session.getEmulator();
-            if (em != null) em.setCursorStyle();
-        }
+        applyCursor(mActive);
+    }
+
+    /** Install a tab's cursor shape and blink rate; app settings where the profile has none. */
+    private void applyCursor(Tab tab) {
+        LookApply.apply(tab, mPrefs, mTermView,
+                fontPx(TabLook.fontSizeDp(tab, mPrefs)));
     }
 
     /** Install or remove the scanline pass; the overlay caches per size on its own. */
@@ -727,30 +838,47 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         final int bar = oled ? 0xff0a0a0a : 0xff2b2b2b;
         final int keys = oled ? 0xff0d0d0d : 0xff252526;
         mRoot.setBackgroundColor(chrome);
-        if (mTopBar != null) mTopBar.setBackgroundColor(bar);
-        if (mTabStrip != null) mTabStrip.setBackgroundColor(bar);
+        // The bar is the material's commanding layer, not a flat colour: painting #2b2b2b here
+        // covered the Mica wash and left a grey band across the top of a coloured window.
+        if (mTopBar != null) mTopBar.setBackground(MicaBackdrop.commanding(oled));
+        if (mTabStrip != null) mTabStrip.setBackground(null);
         if (mKeyBar != null) mKeyBar.applyTheme(oled);
-        if (mTabScroll != null) mTabScroll.setBackgroundColor(bar);
+        if (mTabScroll != null) mTabScroll.setBackground(null);
         if (mTermFrame != null) mTermFrame.setBackgroundColor(chrome);
-        if (mActive != null && mActive.session != null) applySchemeTo(mActive.session);
+        if (mActive != null && mActive.session != null) applySchemeTo(mActive, mActive.session);
     }
 
-    private void applySchemeTo(TerminalSession session) {
+    /**
+     * Push a tab's palette into its session.
+     *
+     * <p>The tab is the argument, not just the session, because a profile can name its own
+     * scheme and its own cursor colour. Both fall back to the app's, so a tab with no profile
+     * - or a profile that sets neither - takes exactly the path it took before profiles
+     * existed.
+     */
+    private void applySchemeTo(Tab tab, TerminalSession session) {
         if (session == null || session.getEmulator() == null) return;
         TerminalColors colors = session.getEmulator().mColors;
-        int[] table = Schemes.colors(mScheme, mCustom);
+
+        // Which palette this tab uses; a profile may name one, and the app's is the fallback.
+        int schemeIndex = TabScheme.of(tab, mScheme, mCustoms);
+        int[] custom = TabScheme.slots(schemeIndex, mScheme, mCustom, mCustoms);
+        int[] table = Schemes.colors(schemeIndex, custom);
         System.arraycopy(table, 0, TerminalColors.COLOR_SCHEME.mDefaultColors, 0, table.length);
         System.arraycopy(table, 0, colors.mCurrentColors, 0, table.length);
         // The override is applied on top of whichever palette won, here rather than in
         // Schemes: it is an app setting, not part of any scheme, and putting it in the palette
         // table would make every scheme's stored slots disagree with what is on screen.
-        final int cursor = mPrefs.cursorColor();
+        final int cursor = TabLook.cursorColor(tab, mPrefs);
         if (cursor != 0) {
             TerminalColors.COLOR_SCHEME.mDefaultColors[com.termux.terminal.TextStyle.COLOR_INDEX_CURSOR] = cursor;
             colors.mCurrentColors[com.termux.terminal.TextStyle.COLOR_INDEX_CURSOR] = cursor;
         }
         // The picture is a user setting, not part of a scheme; re-bind it after a palette change.
         if (mBackdrop != null) mBackdrop.attach();
+        // The chrome follows the same scheme the pane does; without this a profile with its
+        // own palette painted the terminal and left the window on the app's colours.
+        repaintChrome(schemeIndex, custom);
         mTermView.invalidate();
     }
 
@@ -940,7 +1068,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         // multiplied out to px once, in buildUi.
         if (config.densityDpi != mDensityDpi) {
             mDensityDpi = config.densityDpi;
-            mTermView.setTextSize(fontPx());
+            mTermView.setTextSize(fontPx(TabLook.fontSizeDp(mActive, mPrefs)));
             loadFonts();
         }
         // The insets listener re-derives both bar heights from their dp bases on every pass,
@@ -1004,10 +1132,16 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
      * Back closed the whole app while the find bar was open - the two paths disagreed.
      */
     private void handleBack() {
-        if (mFind != null && mFind.isOpen()) {
-            mFind.hide();
-            return;
-        }
+        // Layers innermost first; BackRouter stops at the first that consumes the press.
+        // Adding a surface (a picker, a page) means one more argument here, not another
+        // if-block that the API 33+ callback can be left out of - which is exactly how the
+        // find bar came to be skipped on current devices.
+        // A page goes back to the root; the root closes the sheet. One press must not throw
+        // the user out of settings from three levels in, which is what a bare dismiss did.
+        boolean consumed = BackRouter.route(
+                mSettings != null && mSettings.isOpen() ? mSettings::backOrDismiss : null,
+                mFind != null && mFind.isOpen() ? () -> { mFind.hide(); return true; } : null);
+        if (consumed) return;
         if (mPrefs.backIsEscape() && mActive != null && mActive.session != null) {
             sendEscape("esc");
             return;
@@ -1203,7 +1337,7 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
     @Override
     public void onEmulatorSet() {
         if (mActive != null && mActive.session != null) {
-            applySchemeTo(mActive.session);
+            applySchemeTo(mActive, mActive.session);
         }
     }
 
@@ -1235,22 +1369,35 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
 
     @Override
     public void onTextChanged(TerminalSession changedSession) {
-        if (changedSession == (mActive == null ? null : mActive.session)) {
-            mTermView.onScreenUpdated();
-        }
+        if (changedSession != (mActive == null ? null : mActive.session)) return;
+        // Called from the session's reader thread - the socket's, not the UI's - so touching
+        // the view here is an off-thread invalidation. It worked because View.invalidate()
+        // happens to tolerate it today, but the platform logs
+        // CalledFromWrongThreadException and says it will throw in a future version. The
+        // screen update is coalesced to one per frame either way, so posting changes nothing
+        // the user can see.
+        mUi.post(() -> {
+            // Re-check on the main thread: the tab may have changed while this was queued.
+            if (changedSession == (mActive == null ? null : mActive.session)) {
+                mTermView.onScreenUpdated();
+            }
+        });
     }
 
     @Override
     public void onTitleChanged(TerminalSession changedSession) {
-        for (Tab t : mTabs) {
-            if (t.session == changedSession) {
-                if (t.userTitled) return;
-                String title = changedSession.getTitle();
-                t.title = (title == null || title.trim().isEmpty())
-                        ? Profiles.DEFAULT_NAME : title.trim();
-                updateChip(t);
+        // Same thread as onTextChanged, same reason: updateChip paints a view.
+        mUi.post(() -> {
+            for (Tab t : mTabs) {
+                if (t.session == changedSession) {
+                    if (t.userTitled) return;
+                    String title = changedSession.getTitle();
+                    t.title = (title == null || title.trim().isEmpty())
+                            ? Profiles.DEFAULT_NAME : title.trim();
+                    updateChip(t);
+                }
             }
-        }
+        });
     }
 
     @Override
@@ -1337,7 +1484,9 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
 
     @Override
     public Integer getTerminalCursorStyle() {
-        int s = mPrefs.cursorStyle();
+        // The active tab's profile answers first: the emulator asks its client for the shape
+        // when a program writes DECSCUSR, and the tab on screen is the one that should win.
+        int s = TabLook.cursorStyle(mActive, mPrefs);
         // The emulator validates against its own list, but an out-of-range int from a prefs
         // file is cheap to reject here and the fallback is the shape everyone expects.
         return s == TerminalEmulator.TERMINAL_CURSOR_STYLE_UNDERLINE

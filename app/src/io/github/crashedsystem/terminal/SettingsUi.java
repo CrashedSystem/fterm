@@ -49,7 +49,7 @@ final class SettingsUi {
     LinearLayout card(LinearLayout parent) {
         LinearLayout c = new LinearLayout(mActivity);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(Chrome.plate(CARD, 8));
+        c.setBackground(Chrome.plate(mActivity, CARD, 8));
         c.setPadding(dp(12), dp(2), dp(12), dp(2));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -309,5 +309,55 @@ final class SettingsUi {
     int listHeight(float preferredDp, float fraction) {
         int available = mActivity.getResources().getDisplayMetrics().heightPixels;
         return Math.min(dp(preferredDp), Math.round(available * fraction));
+    }
+
+    /**
+     * A list row in its selected state.
+     *
+     * <p>WinUI marks the current choice with a filled plate and a 3dp accent bar down the left
+     * edge; the ripple is kept underneath so a tap still answers. The bar is what makes "you
+     * are here" readable at the edge of vision, where a fill difference alone is not.
+     */
+    Drawable selectedItem() {
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(0x1AFFFFFF);
+        fill.setCornerRadius(dp(Theme.R_SM));
+
+        GradientDrawable bar = new GradientDrawable();
+        bar.setColor(ACCENT);
+        bar.setCornerRadius(dp(1.5f));
+
+        LayerDrawable layers = new LayerDrawable(new Drawable[]{fill, bar});
+        layers.setLayerGravity(1, Gravity.START);
+        layers.setLayerWidth(1, Math.max(2, dp(3)));
+
+        Drawable ripple = touchable();
+        if (ripple == null) return layers;
+        return new LayerDrawable(new Drawable[]{layers, ripple});
+    }
+
+    /** One settings button: a plate, a label, and an accent variant for the primary action. */
+    View button(String label, boolean accent, final Runnable action) {
+        TextView b = new TextView(mActivity);
+        b.setText(label);
+        b.setTextSize(Theme.T_TITLE);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(Theme.S4), dp(Theme.S4), dp(Theme.S4), dp(Theme.S4));
+        UiFont.apply(b, accent);
+        b.setTextColor(accent ? 0xffffffff : TEXT);
+        b.setClickable(true);
+        b.setMinWidth(dp(72));
+        b.setMinHeight(dp(40));
+        b.setSingleLine(true);
+        b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(accent ? ACCENT : CARD_HI);
+        fill.setCornerRadius(dp(Theme.R_SM));
+        b.setBackground(fill);
+        // A tap with no response is indistinguishable from a tap that missed, and on a phone
+        // the finger covers the button. The scale-down is the only feedback there is room for.
+        Motion.pressFeedback(b);
+        b.setOnClickListener(v -> action.run());
+        return b;
     }
 }

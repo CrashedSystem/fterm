@@ -441,4 +441,25 @@ Open the settings below, allow it, and come back to this app.</string>
     <string name="paste_large_title">Paste a large text?</string>
     <string name="paste_large_message">This paste is %1$s KB (%2$d lines). A large paste can overflow a TUI prompt. Send it anyway?</string>
     <string name="paste_large_confirm">Paste</string>
+
+    <string name="i18n_0422">Theme for this profile</string>
+    <string name="i18n_0423">Follow the app</string>
+    <string name="i18n_0424">Rename</string>
+    <string name="i18n_0425">Default profile name</string>
+    <string name="i18n_0426">Enter a name.</string>
+    <string name="i18n_0427">On</string>
+    <string name="i18n_0428">Off</string>
+
+    <string name="i18n_0386">Window, tabs and keys</string>
+    <string name="i18n_0400">Major colour</string>
+
+    <string name="i18n_0420">Button + opens</string>
+    <string name="i18n_0421">The profile a new tab starts from</string>
+
+    <string name="i18n_0411">Key bar right edge: the F1-F12 layer</string>
+    <string name="i18n_0412">Open a tab\'s menu: long-press it</string>
+    <string name="i18n_0414">Third-party notices</string>
+    <string name="i18n_0415">This project\'s licence</string>
+
+    <string name="i18n_0413">Notices and licences</string>
 </resources>

@@ -25,10 +25,19 @@ final class DialogSize {
 
     /** The widest the settings sheet grows; a comfortable column, not a full 12" window. */
     private static final int SHEET_MAX_DP = 640;
+
+    /** Below this width the sheet is one column; above it, sidebar + page. */
+    static final int SPLIT_MIN_DP = 600;
     /** The palette is a list of short labels, so it caps narrower than the sheet. */
     private static final int PALETTE_MAX_DP = 560;
 
     private DialogSize() {}
+
+    /** Wide enough that a sidebar and a page fit side by side. */
+    static boolean sideBySide(Context context) {
+        return context.getResources().getDisplayMetrics().widthPixels
+                >= dp(context, SPLIT_MIN_DP);
+    }
 
     /** Settings: as tall as it was, but no wider than a column, and centred. */
     static void sheet(Dialog dialog, Context context) {

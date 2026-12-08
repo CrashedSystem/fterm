@@ -60,7 +60,7 @@ final class TerminalMenu {
         LinearLayout list = new LinearLayout(mActivity);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(0, dp(4), 0, dp(4));
-        list.setBackground(Chrome.plate(BG, 10));
+        list.setBackground(Chrome.plate(mActivity, BG, 10));
 
         addRow(list, dialog, io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0031), mActivity::copySelection);
         addRow(list, dialog, io.github.crashedsystem.terminal.AppStrings.s(io.github.crashedsystem.terminal.R.string.i18n_0032), mActivity::pasteClipboard);
