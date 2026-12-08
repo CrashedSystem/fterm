@@ -334,7 +334,12 @@ final class SettingsSheet {
         }
 
         if (mDialog == null) {
-            mDialog = new android.app.Dialog(mActivity);
+            // The sheet is its own window, so Back reaches it before the activity's
+            // OnBackInvokedCallback. Without this override Back dismissed the whole sheet from
+            // three levels in - the page a user was on was simply gone.
+            mDialog = new android.app.Dialog(mActivity) {
+                @Override public void onBackPressed() { backOrDismiss(); }
+            };
             mDialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
             mDialog.setCanceledOnTouchOutside(true);
         }
@@ -441,5 +446,32 @@ final class SettingsSheet {
             col.addView(row);
         }
         return col;
+    }
+
+    /**
+     * Back inside the sheet: leave a page for the root, or say there is nowhere left to go.
+     *
+     * <p>False at the root, so the caller closes the sheet. Without this the sheet had no
+     * notion of "one level up" and Back always dismissed the whole thing, which loses the
+     * place a user was in - they opened Appearance, tapped something, went back, and were
+     * outside settings entirely.
+     */
+    boolean back() {
+        if (!isOpen()) return false;
+        if (mPage == null) return false;
+        mPage = null;
+        render();
+        return true;
+    }
+
+    /** Close the sheet. */
+    void dismiss() {
+        if (mDialog != null && mDialog.isShowing()) mDialog.dismiss();
+    }
+
+    /** Back inside the sheet: up a level if there is one, otherwise closed. Always consumed. */
+    boolean backOrDismiss() {
+        if (!back()) dismiss();
+        return true;
     }
 }

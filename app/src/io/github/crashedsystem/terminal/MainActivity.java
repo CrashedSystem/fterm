@@ -838,10 +838,12 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         final int bar = oled ? 0xff0a0a0a : 0xff2b2b2b;
         final int keys = oled ? 0xff0d0d0d : 0xff252526;
         mRoot.setBackgroundColor(chrome);
-        if (mTopBar != null) mTopBar.setBackgroundColor(bar);
-        if (mTabStrip != null) mTabStrip.setBackgroundColor(bar);
+        // The bar is the material's commanding layer, not a flat colour: painting #2b2b2b here
+        // covered the Mica wash and left a grey band across the top of a coloured window.
+        if (mTopBar != null) mTopBar.setBackground(MicaBackdrop.commanding(oled));
+        if (mTabStrip != null) mTabStrip.setBackground(null);
         if (mKeyBar != null) mKeyBar.applyTheme(oled);
-        if (mTabScroll != null) mTabScroll.setBackgroundColor(bar);
+        if (mTabScroll != null) mTabScroll.setBackground(null);
         if (mTermFrame != null) mTermFrame.setBackgroundColor(chrome);
         if (mActive != null && mActive.session != null) applySchemeTo(mActive, mActive.session);
     }
@@ -1134,23 +1136,17 @@ public final class MainActivity extends Activity implements TerminalViewClient, 
         // Adding a surface (a picker, a page) means one more argument here, not another
         // if-block that the API 33+ callback can be left out of - which is exactly how the
         // find bar came to be skipped on current devices.
+        // A page goes back to the root; the root closes the sheet. One press must not throw
+        // the user out of settings from three levels in, which is what a bare dismiss did.
         boolean consumed = BackRouter.route(
-                () -> {
-                    if (mSettings != null && mSettings.isOpen()) return false;  // sheet owns Back
-                    return false;
-                },
-                () -> {
-                    if (mFind != null && mFind.isOpen()) { mFind.hide(); return true; }
-                    return false;
-                },
-                () -> {
-                    if (mPrefs.backIsEscape() && mActive != null && mActive.session != null) {
-                        sendEscape("esc");
-                        return true;
-                    }
-                    return false;
-                });
-        if (!consumed) finish();
+                mSettings != null && mSettings.isOpen() ? mSettings::backOrDismiss : null,
+                mFind != null && mFind.isOpen() ? () -> { mFind.hide(); return true; } : null);
+        if (consumed) return;
+        if (mPrefs.backIsEscape() && mActive != null && mActive.session != null) {
+            sendEscape("esc");
+            return;
+        }
+        finish();
     }
 
     @SuppressWarnings("deprecation")
